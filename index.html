@@ -345,6 +345,25 @@ html::-webkit-scrollbar,body::-webkit-scrollbar,*::-webkit-scrollbar{display:non
 /* Network metadata shares one typographic scale on every viewport. */
 #net-ip,#net-location{font-size:inherit;font-family:inherit;line-height:inherit}
 #net-location{text-transform:uppercase}
+
+/* Quiet warm-grey typography; maintain existing interaction target sizes. */
+:root{--ink:#c8c7bf;--plate:#d5d3c9;--secondary:#a4a39a;--dim:#8f8e85}
+body{font-size:11px}
+.wordmark h1{font-size:clamp(19px,2vw,25px)}
+.wordmark p,.ident-strip a{font-size:9px}
+.ident-bottom{font-size:8px}
+#tree-field .root-row h2{font-size:10px}
+#tree-field .root-row .section-count,.tree-controls,.tree-meta,.tree-links,.query-key,#query-status,.query-result small{font-size:9px}
+#tree-field .tree-row,#organization .lead,.query-result strong{font-size:11px}
+#tree-field .tree-desc,#organization .objective,.query-launch{font-size:10px}
+#query-input::placeholder{font-size:11px}
+.identity:hover .mark-cell,.identity:focus-within .mark-cell{background:var(--plate)}
+@media(max-width:767px){
+  .wordmark h1{font-size:23px}
+  #tree-field .tree-row,#organization .lead{font-size:11px}
+  #tree-field .tree-desc,#organization .objective{font-size:10px}
+}
+@media(max-width:360px){.wordmark h1{font-size:20px}#tree-field .root-row h2{font-size:9px}.tree-meta{font-size:8px}}
 </style>
 </head>
 <body>
@@ -548,6 +567,74 @@ html::-webkit-scrollbar,body::-webkit-scrollbar,*::-webkit-scrollbar{display:non
   const disclosureAnimations=new Map();
   const bodyOf=node=>node.querySelector(':scope > .root-body,:scope > .tree-body,:scope > .leaf-body');
   function motionAllowed(){return s.enabled&&!motionQuery.matches;}
+
+  // Text reveal is a visual clip over the real glyphs, never replacement text.
+  // Layout, accessible names, search indexing, and the terrain erosion remain intact.
+  const typingAnimations=new Map();
+  function stopTyping(scope){
+    for(const [el,animation] of typingAnimations){
+      if(!scope||scope.contains(el)){typingAnimations.delete(el);animation.cancel();}
+    }
+  }
+  function isExpandedContent(el){
+    for(let p=el.parentElement;p;p=p.parentElement){
+      if(p.tagName==='DETAILS'&&!p.open&&!p.querySelector(':scope > summary')?.contains(el))return false;
+    }
+    return true;
+  }
+  function textReveal(el,delay){
+    if(!el.animate||!el.textContent.trim())return;
+    const box=el.getBoundingClientRect();if(!box.width||!box.height)return;
+    const walker=document.createTreeWalker(el,NodeFilter.SHOW_TEXT),range=document.createRange(),lines=[];
+    for(let text=walker.nextNode();text;text=walker.nextNode()){
+      if(!text.nodeValue.trim())continue;
+      range.selectNodeContents(text);
+      for(const r of range.getClientRects()){
+        if(!r.width||!r.height)continue;
+        const line=lines.find(l=>Math.abs(l.top-r.top)<3);
+        if(line){line.left=Math.min(line.left,r.left);line.right=Math.max(line.right,r.right);line.bottom=Math.max(line.bottom,r.bottom);}
+        else lines.push({left:r.left,right:r.right,top:r.top,bottom:r.bottom});
+      }
+    }
+    if(!lines.length)return;
+    lines.sort((a,b)=>a.top-b.top);
+    const width=box.width,height=box.height,frames=[];
+    let total=0;
+    const font=parseFloat(getComputedStyle(el).fontSize)||11;
+    const path=(x,top,bottom)=>'polygon(0px 0px,'+width+'px 0px,'+width+'px '+top+'px,'+x+'px '+top+'px,'+x+'px '+bottom+'px,0px '+bottom+'px)';
+    for(let i=0;i<lines.length;i++){
+      const l=lines[i],top=i?Math.max(0,Math.min(height,(lines[i-1].bottom+l.top)/2-box.top)):0;
+      const bottom=i===lines.length-1?height:Math.max(top,Math.min(height,(l.bottom+lines[i+1].top)/2-box.top));
+      const left=Math.max(0,Math.min(width,l.left-box.left));
+      const right=Math.max(left,Math.min(width,l.right-box.left+1));
+      const count=Math.max(1,Math.round((right-left)/(font*.61)));
+      const duration=clamp(count*6,75,310);
+      frames.push({at:total,clipPath:path(left,top,bottom),easing:'steps('+count+',end)'});
+      total+=duration;
+      frames.push({at:total,clipPath:path(right,top,bottom),easing:'linear'});
+      if(i<lines.length-1)total+=24;
+    }
+    if(!total)return;
+    const keyframes=frames.map(({at,...frame})=>({...frame,offset:at/total}));
+    const old=typingAnimations.get(el);if(old)old.cancel();
+    const animation=el.animate(keyframes,{duration:total,delay,fill:'backwards'});
+    typingAnimations.set(el,animation);
+    animation.onfinish=()=>{if(typingAnimations.get(el)===animation){typingAnimations.delete(el);animation.cancel();}};
+  }
+  function typeExpanded(roots){
+    if(!motionAllowed())return;
+    const rows=roots.flatMap(root=>$('.edge-item',root)).filter(el=>isExpandedContent(el)&&!el.hidden&&el.getClientRects().length);
+    const step=Math.min(62,Math.max(8,1800/Math.max(1,rows.length)));
+    rows.forEach((row,i)=>{
+      const pieces=row.matches('summary')?$('h2,.section-count,.tree-name,.tree-meta',row):
+        row.matches('.tree-controls')?$('button',row):row.matches('.tree-links')?$('a',row):[row];
+      for(const piece of pieces)textReveal(piece,65+i*step);
+    });
+  }
+  document.addEventListener('focusin',event=>{
+    const el=event.target;
+    for(const [piece,animation] of typingAnimations)if(el.contains?.(piece)||piece.contains(el)){typingAnimations.delete(piece);animation.cancel();}
+  });
   function dimensions(body){
     const css=getComputedStyle(body);
     return {height:body.getBoundingClientRect().height+'px',paddingTop:css.paddingTop,paddingBottom:css.paddingBottom,marginTop:css.marginTop,marginBottom:css.marginBottom};
@@ -561,8 +648,9 @@ html::-webkit-scrollbar,body::-webkit-scrollbar,*::-webkit-scrollbar{display:non
     if(!state.open&&state.branch)for(const child of $$('details',node))child.open=false;
     delete node.dataset.disclosureState;
   }
-  function animateDisclosure(node,open,branch=false){
+  function animateDisclosure(node,open,branch=false,deferTyping=false){
     const body=bodyOf(node);if(!body){node.open=open;return;}
+    stopTyping(body);
     const old=disclosureAnimations.get(node);
     const from=node.open?dimensions(body):zeroSize;
     if(old){disclosureAnimations.delete(node);old.animation.cancel();}
@@ -578,6 +666,7 @@ html::-webkit-scrollbar,body::-webkit-scrollbar,*::-webkit-scrollbar{display:non
       node.open=open;if(!open&&branch)for(const child of $$('details',node))child.open=false;
       delete node.dataset.disclosureState;dirty();return;
     }
+    if(open&&!deferTyping)typeExpanded([body]);
     node.dataset.disclosureState=open?'opening':'closing';
     const distance=Math.abs(parseFloat(to.height)-parseFloat(from.height));
     const duration=clamp(230+Math.sqrt(distance)*5,230,520);
@@ -607,7 +696,9 @@ html::-webkit-scrollbar,body::-webkit-scrollbar,*::-webkit-scrollbar{display:non
     const open=button.dataset.action==='expand';
     const dir=section.querySelector(':scope > .root-body > .directory');
     if(!dir)return;
-    for(const detail of dir.children)if(detail.matches('details'))animateDisclosure(detail,open,true);
+    const opened=[];
+    for(const detail of dir.children)if(detail.matches('details')){animateDisclosure(detail,open,true,true);if(open&&bodyOf(detail))opened.push(bodyOf(detail));}
+    if(open)typeExpanded(opened);
     dirty();
   });
   function reveal(hash){
@@ -1075,7 +1166,7 @@ html::-webkit-scrollbar,body::-webkit-scrollbar,*::-webkit-scrollbar{display:non
     envToggle.setAttribute('aria-pressed',String(s.enabled));
     envToggle.setAttribute('aria-label',s.enabled?'Pause environmental animation':'Resume environmental animation');
     $('.indicator',envToggle).textContent=s.enabled?'•':'-';
-    if(!s.enabled){s.pointer.active=false;s.pointer.strength=0;for(const node of [...disclosureAnimations.keys()])settleDisclosure(node);}
+    if(!s.enabled){s.pointer.active=false;s.pointer.strength=0;stopTyping();for(const node of [...disclosureAnimations.keys()])settleDisclosure(node);}
     if(!s.enabled){root.classList.remove('custom-cursor');cursor.classList.remove('visible');}
     s.last=0;s.maskDirty=true;schedule();queueSpine();
   }
