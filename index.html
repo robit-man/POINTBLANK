@@ -287,8 +287,6 @@ summary:hover>.disclosure-glyph,summary:focus-visible>.disclosure-glyph,details[
 #index-view.view-enter{animation:index-enter 280ms cubic-bezier(.2,.75,.22,1) both}
 @keyframes query-enter{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
 @keyframes index-enter{from{opacity:0}to{opacity:1}}
-#query-view button{cursor:pointer!important}
-#query-view input{cursor:text!important}
 #query-results{flex:1;min-height:0}
 #query-view .query-head{flex:none}
 #query-form{flex:none}
@@ -300,20 +298,60 @@ details[data-disclosure-state="closing"]>summary .root-angle{stroke:var(--dim);t
 @media(prefers-reduced-motion:reduce){#query-view.view-enter .query-panel,#index-view.view-enter{animation:none!important}}
 html[data-motion="off"] #query-view.view-enter .query-panel,html[data-motion="off"] #index-view.view-enter{animation:none!important}
 
+
+/* Desktop fine-pointer cursor: a single ring, never a native hand plus ring. */
+@media(pointer:fine) and (hover:hover){
+  html.custom-cursor,html.custom-cursor *,html.custom-cursor *::before,html.custom-cursor *::after{cursor:none!important}
+}
+.cursor-dot.is-target,.cursor-dot.is-pressed{width:15px;height:15px;border:1px solid white;background:transparent}
+.cursor-dot.is-pressed{width:19px;height:19px}
+.root-angle .caret-rear{transform-box:fill-box;transform:translateX(0);transition:transform 230ms cubic-bezier(.2,.75,.2,1)}
+.tree-root[open]>.root-row .root-angle,details[data-disclosure-state="closing"]>summary .root-angle{transform:translateY(-50%)}
+.root-row:hover .root-angle .caret-rear,.root-row:focus-visible .root-angle .caret-rear{transform:translateX(-5px)}
+.root-angle .caret-front{transform:none}
+.identity .wordmark{padding-right:15px}
+.network-id{display:flex;flex-direction:row;align-items:baseline;gap:7px;max-width:100%;font-size:9px;line-height:1.3;white-space:nowrap;min-width:0}
+#net-ip{flex:none;overflow:hidden;text-overflow:ellipsis;max-width:48%}
+#net-location{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sys-tools{display:flex;align-items:center;justify-self:end;gap:10px;min-width:0}
+.sys-tools .sys-control{flex:none}
+.sound-control{font-size:9px;gap:3px}
+.sound-indicator{color:var(--dim)}
+.sound-control[aria-pressed="true"] .sound-indicator{color:var(--plate)}
+.query-launch{padding-left:13px;padding-right:24px}
+@media(max-width:767px){
+  .network-id{font-size:8px;gap:4px}
+  .sys-tools{gap:5px}
+  .sound-control{font-size:8px}
+  .sysbar{grid-template-columns:minmax(0,1fr) auto auto}
+  #net-ip{max-width:55%}
+}
+@media(max-width:360px){.sys-tools{gap:3px}.sys-control .indicator{min-width:20px}.sound-control{font-size:8px}.network-id{gap:3px}}
+@media(prefers-reduced-motion:reduce){.root-angle .caret-rear{transition:none!important}}
+@media(max-width:767px){
+  .sysbar{height:65px;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;align-items:center;row-gap:4px;padding-top:10px;padding-bottom:4px}
+  .sysbar .network-id{grid-column:1/-1;grid-row:1;justify-self:start;width:100%}
+  .sysbar .sys-time{grid-column:1;grid-row:2;justify-self:start}
+  .sysbar .sys-tools{grid-column:2;grid-row:2}
+  .sysbar .sys-control{margin-top:0}
+  #net-ip{max-width:50%}
+  #query-view{min-height:calc(var(--query-viewport,100dvh) - 65px)}
+}
 </style>
 </head>
 <body>
 <div id="environment" aria-hidden="true"><canvas id="terrain"></canvas><div id="grain"></div></div>
 <header class="sysbar" aria-label="Interface metadata">
-  <span class="sys-id network-id" title="Approximate country from the site’s own network edge; no GPS, external lookup, or local storage"><span id="net-ip">IP / --</span><span id="net-location">~ locating</span></span>
+  <span class="sys-id network-id" title="Estimated IP network location from the site’s own edge; not a GPS location"><span id="net-ip">IP / --</span><span id="net-location">locating</span></span>
   <time class="sys-time" id="clock" aria-live="off"></time>
-  <button type="button" id="env-toggle" class="sys-control" aria-label="Pause environmental animation" aria-pressed="true" hidden><span class="env-label">ENV</span><span class="indicator" aria-hidden="true">.</span></button>
+  <div class="sys-tools"><button type="button" id="sound-toggle" class="sys-control sound-control" aria-label="Mute interaction audio" aria-pressed="true" title="Interaction audio" hidden>SND <span class="sound-indicator" aria-hidden="true">+</span></button>
+  <button type="button" id="env-toggle" class="sys-control" aria-label="Pause environmental animation" aria-pressed="true" hidden><span class="env-label">ENV</span><span class="indicator" aria-hidden="true">.</span></button></div>
 </header>
 <main class="shell" id="index-view">
 <svg id="tree-spine" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><path id="spine-path" fill="none" vector-effect="non-scaling-stroke"/></svg>
   <div class="identity" id="identity">
     <div class="plate">
-      <svg class="chamfer-defs" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><defs><clipPath id="plate-chamfer-clip" clipPathUnits="objectBoundingBox"><path transform="scale(0.0032258064516 0.0133333333333)" d="M21 0H310V54Q310 57.5 307.5 60L295 72.5Q292.5 75 289 75H0V21Q0 17.5 2.5 15L15 2.5Q17.5 0 21 0Z"/></clipPath></defs></svg>
+      <svg class="chamfer-defs" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><defs><clipPath id="plate-chamfer-clip" clipPathUnits="objectBoundingBox"><path transform="scale(0.0032258064516 0.0133333333333)" d="M21 0H289Q292.5 0 295 2.5L307.5 15Q310 17.5 310 21V75H0V21Q0 17.5 2.5 15L15 2.5Q17.5 0 21 0Z"/></clipPath></defs></svg>
       <div class="mark-cell">
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="100 35 480 695" role="img" aria-label="POINTBLANK symbol">
           <path fill="currentColor" d="M219 65H299V323L219 461V700H140V440L219 302Z"/>
@@ -321,19 +359,19 @@ html[data-motion="off"] #query-view.view-enter .query-panel,html[data-motion="of
         </svg>
       </div>
       <div class="wordmark"><h1>POINTBLANK</h1><p>LLC / OPEN RESEARCH</p></div>
-      <svg class="plate-outline" viewBox="0 0 310 75" preserveAspectRatio="none" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><path d="M21 .5H309.5V54Q309.5 57.3 307.1 59.7L294.7 72.1Q292.3 74.5 289 74.5H.5V21Q.5 17.7 2.9 15.3L15.3 2.9Q17.7 .5 21 .5Z"/></svg>
+      <svg class="plate-outline" viewBox="0 0 310 75" preserveAspectRatio="none" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><path d="M21 .5H289Q292.3 .5 294.7 2.9L307.1 15.3Q309.5 17.7 309.5 21V74.5H.5V21Q.5 17.7 2.9 15.3L15.3 2.9Q17.7 .5 21 .5Z"/></svg>
     </div>
     <nav class="ident-strip" aria-label="Research areas">
       <a href="#systems">OS <span class="id-num">01</span></a>
       <a href="#spatial">DATA <span class="id-num">02</span></a>
       <a href="#research">R&amp;D <span class="id-num">03</span></a>
     </nav>
-    <div class="ident-bottom"><span>OPEN TECHNICAL INFRASTRUCTURE</span><span>PB // 01</span><svg class="ident-bottom-outline" viewBox="0 0 310 24" preserveAspectRatio="none" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><path d="M.5 .5H309.5V8Q309.5 10.5 307.7 12.3L298.3 21.7Q296.5 23.5 294 23.5H.5Z"/></svg></div>
+    <div class="ident-bottom"><span>OPEN TECHNICAL INFRASTRUCTURE</span><span>PB // 01</span><svg class="ident-bottom-outline" viewBox="0 0 310 24" preserveAspectRatio="none" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><path d="M.5 .5H309.5V23.5H.5Z"/></svg></div>
   </div>
   <div class="organizational-rail tree-rail" id="tree-field">
 
-<details class="tree-root segment organization" id="organization" open><summary class="section-head root-row edge-item"><svg class="root-angle" viewBox="0 0 15 14" aria-hidden="true" focusable="false"><path d="M1.5 2.5L6 7L1.5 11.5M6.5 2.5L11 7L6.5 11.5"/></svg><svg class="disclosure-glyph" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M2.5 6H9.5"/><path class="glyph-vertical" d="M6 2.5V9.5"/></svg><h2><span class="seq">01 //</span>ORGANIZATION</h2><span class="section-count">[ LLC ]</span></summary><div class="root-body"><p class="lead edge-item">POINTBLANK LLC develops independent computational infrastructure, locally executable intelligence, and interfaces for interacting with the physical world.</p><p class="lead edge-item">Its work spans open technical systems, distributed communication, spatial computation, and experimental research.</p><p class="objective edge-item">Long-term objective: contribute to the technological foundations of a Type I civilization.</p><p class="tree-desc edge-item">Public repositories and independently deployable tools; individual licenses and maturity vary.</p></div></details>
-<details class="tree-root segment projects" id="projects" open><summary class="section-head root-row edge-item"><svg class="root-angle" viewBox="0 0 15 14" aria-hidden="true" focusable="false"><path d="M1.5 2.5L6 7L1.5 11.5M6.5 2.5L11 7L6.5 11.5"/></svg><svg class="disclosure-glyph" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M2.5 6H9.5"/><path class="glyph-vertical" d="M6 2.5V9.5"/></svg><h2><span class="seq">02 //</span>PROJECT INDEX</h2><span class="section-count">[ 61 GIT ]</span></summary><div class="root-body"><div class="tree-controls edge-item" hidden data-controls="projects"><button type="button" data-action="expand" data-target="projects">[ expand all ]</button><button type="button" data-action="collapse" data-target="projects">[ collapse all ]</button></div><div class="directory"><details class="tree-node tree-group" id="systems"><summary class="tree-row edge-item"><svg class="disclosure-glyph" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M2.5 6H9.5"/><path class="glyph-vertical" d="M6 2.5V9.5"/></svg><span class="tree-name">systems/</span><span class="tree-meta">[08]</span></summary><div class="tree-body tree-rail"><p class="tree-desc edge-item">Remote access, relay transport and independent infrastructure.</p><details class="tree-node tree-group"><summary class="tree-row edge-item"><svg class="disclosure-glyph" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M2.5 6H9.5"/><path class="glyph-vertical" d="M6 2.5V9.5"/></svg><span class="tree-name">connectivity/</span><span class="tree-meta">[05]</span></summary><div class="tree-body tree-rail"><p class="tree-desc edge-item">Access across network boundaries.</p><details class="tree-node tree-leaf"><summary class="tree-row edge-item"><svg class="disclosure-glyph" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M2.5 6H9.5"/><path class="glyph-vertical" d="M6 2.5V9.5"/></svg><span class="tree-name">tty</span><span class="tree-meta">[ git ]</span></summary><div class="leaf-body tree-rail"><p class="tree-desc edge-item">Browser-based remote system access and relay transport.</p><div class="tree-links edge-item"><a href="https://github.com/robit-man/tty" target="_blank" rel="noopener noreferrer">repository <span aria-hidden="true">↗</span></a><a href="https://tty.pointblankllc.com/" target="_blank" rel="noopener noreferrer">live interface <span aria-hidden="true">↗</span></a></div></div></details>
+<details class="tree-root segment organization" id="organization" open><summary class="section-head root-row edge-item"><svg class="root-angle" viewBox="0 0 15 14" aria-hidden="true" focusable="false"><path class="caret-rear" d="M1.5 2.5L6 7L1.5 11.5"/><path class="caret-front" d="M6.5 2.5L11 7L6.5 11.5"/></svg><svg class="disclosure-glyph" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M2.5 6H9.5"/><path class="glyph-vertical" d="M6 2.5V9.5"/></svg><h2><span class="seq">01 //</span>ORGANIZATION</h2><span class="section-count">[ LLC ]</span></summary><div class="root-body"><p class="lead edge-item">POINTBLANK LLC develops independent computational infrastructure, locally executable intelligence, and interfaces for interacting with the physical world.</p><p class="lead edge-item">Its work spans open technical systems, distributed communication, spatial computation, and experimental research.</p><p class="objective edge-item">Long-term objective: contribute to the technological foundations of a Type I civilization.</p><p class="tree-desc edge-item">Public repositories and independently deployable tools; individual licenses and maturity vary.</p></div></details>
+<details class="tree-root segment projects" id="projects" open><summary class="section-head root-row edge-item"><svg class="root-angle" viewBox="0 0 15 14" aria-hidden="true" focusable="false"><path class="caret-rear" d="M1.5 2.5L6 7L1.5 11.5"/><path class="caret-front" d="M6.5 2.5L11 7L6.5 11.5"/></svg><svg class="disclosure-glyph" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M2.5 6H9.5"/><path class="glyph-vertical" d="M6 2.5V9.5"/></svg><h2><span class="seq">02 //</span>PROJECT INDEX</h2><span class="section-count">[ 61 GIT ]</span></summary><div class="root-body"><div class="tree-controls edge-item" hidden data-controls="projects"><button type="button" data-action="expand" data-target="projects">[ expand all ]</button><button type="button" data-action="collapse" data-target="projects">[ collapse all ]</button></div><div class="directory"><details class="tree-node tree-group" id="systems"><summary class="tree-row edge-item"><svg class="disclosure-glyph" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M2.5 6H9.5"/><path class="glyph-vertical" d="M6 2.5V9.5"/></svg><span class="tree-name">systems/</span><span class="tree-meta">[08]</span></summary><div class="tree-body tree-rail"><p class="tree-desc edge-item">Remote access, relay transport and independent infrastructure.</p><details class="tree-node tree-group"><summary class="tree-row edge-item"><svg class="disclosure-glyph" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M2.5 6H9.5"/><path class="glyph-vertical" d="M6 2.5V9.5"/></svg><span class="tree-name">connectivity/</span><span class="tree-meta">[05]</span></summary><div class="tree-body tree-rail"><p class="tree-desc edge-item">Access across network boundaries.</p><details class="tree-node tree-leaf"><summary class="tree-row edge-item"><svg class="disclosure-glyph" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M2.5 6H9.5"/><path class="glyph-vertical" d="M6 2.5V9.5"/></svg><span class="tree-name">tty</span><span class="tree-meta">[ git ]</span></summary><div class="leaf-body tree-rail"><p class="tree-desc edge-item">Browser-based remote system access and relay transport.</p><div class="tree-links edge-item"><a href="https://github.com/robit-man/tty" target="_blank" rel="noopener noreferrer">repository <span aria-hidden="true">↗</span></a><a href="https://tty.pointblankllc.com/" target="_blank" rel="noopener noreferrer">live interface <span aria-hidden="true">↗</span></a></div></div></details>
 <details class="tree-node tree-leaf"><summary class="tree-row edge-item"><svg class="disclosure-glyph" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M2.5 6H9.5"/><path class="glyph-vertical" d="M6 2.5V9.5"/></svg><span class="tree-name">quick-tunnel</span><span class="tree-meta">[ git ]</span></summary><div class="leaf-body tree-rail"><p class="tree-desc edge-item">Cross-platform host tunnel management.</p><div class="tree-links edge-item"><a href="https://github.com/robit-man/quick-tunnel" target="_blank" rel="noopener noreferrer">repository <span aria-hidden="true">↗</span></a></div></div></details>
 <details class="tree-node tree-leaf"><summary class="tree-row edge-item"><svg class="disclosure-glyph" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M2.5 6H9.5"/><path class="glyph-vertical" d="M6 2.5V9.5"/></svg><span class="tree-name">esp-tty</span><span class="tree-meta">[ git ]</span></summary><div class="leaf-body tree-rail"><p class="tree-desc edge-item">ESP32-C6 nodes for relay-connected embedded systems.</p><div class="tree-links edge-item"><a href="https://github.com/robit-man/esp-tty" target="_blank" rel="noopener noreferrer">repository <span aria-hidden="true">↗</span></a></div></div></details>
 <details class="tree-node tree-leaf"><summary class="tree-row edge-item"><svg class="disclosure-glyph" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M2.5 6H9.5"/><path class="glyph-vertical" d="M6 2.5V9.5"/></svg><span class="tree-name">yesmachine</span><span class="tree-meta">[ git ]</span></summary><div class="leaf-body tree-rail"><p class="tree-desc edge-item">Early remote desktop integration experiments.</p><div class="tree-links edge-item"><a href="https://github.com/robit-man/yesmachine" target="_blank" rel="noopener noreferrer">repository <span aria-hidden="true">↗</span></a></div></div></details>
@@ -417,7 +455,7 @@ html[data-motion="off"] #query-view.view-enter .query-panel,html[data-motion="of
 <details class="tree-node tree-leaf"><summary class="tree-row edge-item"><svg class="disclosure-glyph" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M2.5 6H9.5"/><path class="glyph-vertical" d="M6 2.5V9.5"/></svg><span class="tree-name">ultrasonic-comms</span><span class="tree-meta">[ git ]</span></summary><div class="leaf-body tree-rail"><p class="tree-desc edge-item">Experimental ultrasonic communications repository.</p><div class="tree-links edge-item"><a href="https://github.com/robit-man/ultrasonic-comms" target="_blank" rel="noopener noreferrer">repository <span aria-hidden="true">↗</span></a></div></div></details>
 </div></details>
 </div></div></details>
-<details class="tree-root segment suggested" id="suggested"><summary class="section-head root-row edge-item"><svg class="root-angle" viewBox="0 0 15 14" aria-hidden="true" focusable="false"><path d="M1.5 2.5L6 7L1.5 11.5M6.5 2.5L11 7L6.5 11.5"/></svg><svg class="disclosure-glyph" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M2.5 6H9.5"/><path class="glyph-vertical" d="M6 2.5V9.5"/></svg><h2><span class="seq">03 //</span>RESOURCES + HARDWARE</h2><span class="section-count">[ 24 EXT ]</span></summary><div class="root-body"><div class="tree-controls edge-item" hidden data-controls="suggested"><button type="button" data-action="expand" data-target="suggested">[ expand all ]</button><button type="button" data-action="collapse" data-target="suggested">[ collapse all ]</button></div><p class="tree-desc edge-item">Independent external references and suggested hardware platforms.</p><div class="directory"><details class="tree-node tree-group"><summary class="tree-row edge-item"><svg class="disclosure-glyph" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M2.5 6H9.5"/><path class="glyph-vertical" d="M6 2.5V9.5"/></svg><span class="tree-name">rights-and-access/</span><span class="tree-meta">[06]</span></summary><div class="tree-body tree-rail"><p class="tree-desc edge-item">Digital rights, free software and privacy.</p><details class="tree-node tree-leaf"><summary class="tree-row edge-item"><svg class="disclosure-glyph" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M2.5 6H9.5"/><path class="glyph-vertical" d="M6 2.5V9.5"/></svg><span class="tree-name">WTFPL</span><span class="tree-meta">[ ext ]</span></summary><div class="leaf-body tree-rail"><p class="tree-desc edge-item">Permissive public license text.</p><div class="tree-links edge-item"><a href="https://www.wtfpl.net/" target="_blank" rel="noopener noreferrer">visit resource <span aria-hidden="true">↗</span></a></div></div></details>
+<details class="tree-root segment suggested" id="suggested"><summary class="section-head root-row edge-item"><svg class="root-angle" viewBox="0 0 15 14" aria-hidden="true" focusable="false"><path class="caret-rear" d="M1.5 2.5L6 7L1.5 11.5"/><path class="caret-front" d="M6.5 2.5L11 7L6.5 11.5"/></svg><svg class="disclosure-glyph" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M2.5 6H9.5"/><path class="glyph-vertical" d="M6 2.5V9.5"/></svg><h2><span class="seq">03 //</span>RESOURCES + HARDWARE</h2><span class="section-count">[ 24 EXT ]</span></summary><div class="root-body"><div class="tree-controls edge-item" hidden data-controls="suggested"><button type="button" data-action="expand" data-target="suggested">[ expand all ]</button><button type="button" data-action="collapse" data-target="suggested">[ collapse all ]</button></div><p class="tree-desc edge-item">Independent external references and suggested hardware platforms.</p><div class="directory"><details class="tree-node tree-group"><summary class="tree-row edge-item"><svg class="disclosure-glyph" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M2.5 6H9.5"/><path class="glyph-vertical" d="M6 2.5V9.5"/></svg><span class="tree-name">rights-and-access/</span><span class="tree-meta">[06]</span></summary><div class="tree-body tree-rail"><p class="tree-desc edge-item">Digital rights, free software and privacy.</p><details class="tree-node tree-leaf"><summary class="tree-row edge-item"><svg class="disclosure-glyph" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M2.5 6H9.5"/><path class="glyph-vertical" d="M6 2.5V9.5"/></svg><span class="tree-name">WTFPL</span><span class="tree-meta">[ ext ]</span></summary><div class="leaf-body tree-rail"><p class="tree-desc edge-item">Permissive public license text.</p><div class="tree-links edge-item"><a href="https://www.wtfpl.net/" target="_blank" rel="noopener noreferrer">visit resource <span aria-hidden="true">↗</span></a></div></div></details>
 <details class="tree-node tree-leaf"><summary class="tree-row edge-item"><svg class="disclosure-glyph" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M2.5 6H9.5"/><path class="glyph-vertical" d="M6 2.5V9.5"/></svg><span class="tree-name">EFF</span><span class="tree-meta">[ ext ]</span></summary><div class="leaf-body tree-rail"><p class="tree-desc edge-item">Electronic Frontier Foundation: digital rights and civil liberties.</p><div class="tree-links edge-item"><a href="https://www.eff.org/" target="_blank" rel="noopener noreferrer">visit resource <span aria-hidden="true">↗</span></a></div></div></details>
 <details class="tree-node tree-leaf"><summary class="tree-row edge-item"><svg class="disclosure-glyph" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M2.5 6H9.5"/><path class="glyph-vertical" d="M6 2.5V9.5"/></svg><span class="tree-name">surveillance-self-defense</span><span class="tree-meta">[ ext ]</span></summary><div class="leaf-body tree-rail"><p class="tree-desc edge-item">Practical digital security guidance from EFF.</p><div class="tree-links edge-item"><a href="https://ssd.eff.org/" target="_blank" rel="noopener noreferrer">visit resource <span aria-hidden="true">↗</span></a></div></div></details>
 <details class="tree-node tree-leaf"><summary class="tree-row edge-item"><svg class="disclosure-glyph" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M2.5 6H9.5"/><path class="glyph-vertical" d="M6 2.5V9.5"/></svg><span class="tree-name">AdNauseam</span><span class="tree-meta">[ ext ]</span></summary><div class="leaf-body tree-rail"><p class="tree-desc edge-item">Browser extension designed to resist advertising surveillance.</p><div class="tree-links edge-item"><a href="https://adnauseam.io/" target="_blank" rel="noopener noreferrer">visit resource <span aria-hidden="true">↗</span></a></div></div></details>
@@ -636,9 +674,9 @@ html[data-motion="off"] #query-view.view-enter .query-panel,html[data-motion="of
     }
     add(base,fieldBottom);
     if(footer.width&&footer.height){
-      const fx=footer.left-shell.left+.5,fy=footer.top-shell.top+Math.max(21,Math.min(footer.height-1,footer.height*.5));
-      const shift=Math.abs(fx-base),bendStart=fieldBottom+Math.max(0,(fy-fieldBottom-shift)/2);
-      add(base,bendStart);add(fx,bendStart+shift);add(fx,fy);
+      const fx=footer.left-shell.left+9.1,fy=footer.bottom-shell.top-9.1;
+      const shift=Math.abs(fx-base),bendStart=Math.max(fieldBottom,fy-shift);
+      add(base,bendStart);add(fx,fy);
     }
     for(const node of entering.keys())if(!openNow.has(node))entering.delete(node);
     priorOpen=openNow;spineInitialized=true;
@@ -652,27 +690,41 @@ html[data-motion="off"] #query-view.view-enter .query-panel,html[data-motion="of
   window.addEventListener('resize',queueSpine,{passive:true});
   queueSpine();
 
-  // Public-network identity: one approximate lookup, no coordinates or persistence.
+  // First-party network metadata. Precise fields are optional; no guessed county.
   (async()=>{
     const ip=$('#net-ip'),place=$('#net-location');
-    if(navigator.globalPrivacyControl===true){ip.textContent='IP / private';place.textContent='~ lookup disabled';return;}
-    if(!/^https?:$/.test(location.protocol)){ip.textContent='IP / unavailable';place.textContent='~ offline';return;}
-    const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),4500);
-    try{
-      // This relative endpoint is provided by the hosting edge if available.
-      // Never contact an external geolocation provider or follow external redirects.
-      const response=await fetch('/cdn-cgi/trace',{signal:controller.signal,mode:'same-origin',redirect:'error',credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer'});
-      if(!response.ok)throw Error('lookup');
-      const body=await response.text(),info=Object.create(null);
-      for(const line of body.split(/\r?\n/)){const i=line.indexOf('=');if(i>0)info[line.slice(0,i)]=line.slice(i+1).trim();}
-      if(!info.ip||!/^([0-9a-f:.]+)$/i.test(info.ip)||info.ip.length>64)throw Error('lookup');
+    if(navigator.globalPrivacyControl===true){ip.textContent='IP / private';place.textContent='lookup disabled';return;}
+    if(!/^https?:$/.test(location.protocol)){ip.textContent='IP / unavailable';place.textContent='offline';return;}
+    const validIP=value=>typeof value==='string'&&/^[0-9a-f:.]+$/i.test(value)&&value.length<=64;
+    const clean=value=>typeof value==='string'?value.trim().slice(0,80):'';
+    const countryName=value=>{
+      const code=clean(value);if(!/^[A-Z]{2}$/.test(code))return code;
+      if(code==='XX'||code==='T1')return '';
+      try{return typeof Intl.DisplayNames==='function'?new Intl.DisplayNames(['en'],{type:'region'}).of(code)||code:code;}catch{return code;}
+    };
+    async function sameOrigin(path,type){
+      const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),3500);
+      try{
+        const response=await fetch(path,{signal:controller.signal,mode:'same-origin',redirect:'error',credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer'});
+        if(!response.ok)throw Error('lookup');
+        return type==='json'?await response.json():await response.text();
+      }finally{clearTimeout(timeout);}
+    }
+    function display(info){
+      if(!validIP(info.ip))return false;
       ip.textContent=info.ip;
-      const code=/^[A-Z]{2}$/.test(info.loc||'')&&info.loc!=='XX'?info.loc:'';
-      let country=code;
-      try{if(code&&typeof Intl.DisplayNames==='function')country=new Intl.DisplayNames(['en'],{type:'region'}).of(code)||code;}catch{}
-      place.textContent=country?'~ '+country:'~ location unavailable';
-    }catch{ip.textContent='IP / unavailable';place.textContent='~ location unavailable';}
-    finally{clearTimeout(timeout);}
+      const fields=[clean(info.county||info.district),clean(info.region||info.state),countryName(info.country||info.loc)].filter(Boolean);
+      const location=[...new Set(fields)].join(', ');
+      place.textContent=location||'location unavailable';place.title=location||'location unavailable';ip.title=info.ip;
+      return true;
+    }
+    try{const info=await sameOrigin('/api/network','json');if(display(info))return;}catch{}
+    try{
+      const body=await sameOrigin('/cdn-cgi/trace','text'),info=Object.create(null);
+      for(const line of body.split(/\r?\n/)){const i=line.indexOf('=');if(i>0)info[line.slice(0,i)]=line.slice(i+1).trim();}
+      if(display(info))return;
+    }catch{}
+    ip.textContent='IP / unavailable';place.textContent='location unavailable';
   })();
 
   // In-document search includes closed folders, their leaf metadata, and every link.
@@ -712,11 +764,14 @@ html[data-motion="off"] #query-view.view-enter .query-panel,html[data-motion="of
     if(outline)return 'M21 .5H'+(w-.5)+'V'+(h-21)+'Q'+(w-.5)+' '+(h-17.7)+' '+(w-2.9)+' '+(h-15.3)+'L'+(w-15.3)+' '+(h-2.9)+'Q'+(w-17.7)+' '+(h-.5)+' '+(w-21)+' '+(h-.5)+'H.5V21Q.5 17.7 2.9 15.3L15.3 2.9Q17.7 .5 21 .5Z';
     return 'M21 0H'+w+'V'+(h-21)+'Q'+w+' '+(h-17.5)+' '+(w-2.5)+' '+(h-15)+'L'+(w-15)+' '+(h-2.5)+'Q'+(w-17.5)+' '+h+' '+(w-21)+' '+h+'H0V21Q0 17.5 2.5 15L15 2.5Q17.5 0 21 0Z';
   }
+  function launcherChamfer(w,h){
+    return 'M.5 .5H'+(w-21)+'Q'+(w-17.7)+' .5 '+(w-15.3)+' 2.9L'+(w-2.9)+' 15.3Q'+(w-.5)+' 17.7 '+(w-.5)+' 21V'+(h-21)+'Q'+(w-.5)+' '+(h-17.7)+' '+(w-2.9)+' '+(h-15.3)+'L'+(w-15.3)+' '+(h-2.9)+'Q'+(w-17.7)+' '+(h-.5)+' '+(w-21)+' '+(h-.5)+'H21Q17.7 '+(h-.5)+' 15.3 '+(h-2.9)+'L2.9 '+(h-15.3)+'Q.5 '+(h-17.7)+' .5 '+(h-21)+'V.5Z';
+  }
   function sizeChamfer(box,outline,clip){
     // offset dimensions ignore the entry transform.
     const w=box.offsetWidth,h=box.offsetHeight;if(w<42||h<42)return;
     outline.setAttribute('viewBox','0 0 '+w+' '+h);
-    outline.querySelector('path').setAttribute('d',chamfer(w,h,true));
+    outline.querySelector('path').setAttribute('d',box===launch?launcherChamfer(w,h):chamfer(w,h,true));
     if(clip){clip.setAttribute('transform','scale('+1/w+' '+1/h+')');clip.setAttribute('d',chamfer(w,h));}
   }
   function refreshChamfers(){
@@ -989,17 +1044,102 @@ html[data-motion="off"] #query-view.view-enter .query-panel,html[data-motion="of
   envToggle.addEventListener('click',()=>{s.enabled=!s.enabled;syncMotion();});
   motionQuery.addEventListener('change',e=>{s.enabled=!e.matches;syncMotion();});
   fineQuery.addEventListener('change',()=>{root.classList.remove('custom-cursor');cursor.classList.remove('visible');s.pointer.active=false;});
-  window.addEventListener('pointermove',e=>{
+  // Quiet, locally synthesized interaction sounds; browser user activation is required.
+  const soundToggle=$('#sound-toggle'),AudioCtor=window.AudioContext||window.webkitAudioContext;
+  let audio=null,master=null,soundEnabled=true,lastHoverSound=0,lastClickSound=0;
+  let lastPointer=null,hovered=null,mouseAcceleration=0;
+  const interactiveSelector='a,button,summary,input,textarea,select,[role="button"]';
+  function targetOf(e){return e.target instanceof Element?e.target.closest(interactiveSelector):null;}
+  function audioReady(){
+    if(!AudioCtor||!soundEnabled)return false;
+    try{
+      if(!audio){
+        audio=new AudioCtor();master=audio.createGain();master.gain.value=.11;master.connect(audio.destination);
+      }
+      if(audio.state==='suspended')audio.resume().catch(()=>{});
+      return true;
+    }catch{return false;}
+  }
+  function soundDepth(el){
+    let depth=0;for(let p=el;p;p=p.parentElement)if(p.tagName==='DETAILS')depth++;
+    return Math.min(6,depth);
+  }
+  function soundEnvelope(node,start,amplitude,duration){
+    node.gain.setValueAtTime(0,start);
+    node.gain.linearRampToValueAtTime(amplitude,start+.002);
+    node.gain.exponentialRampToValueAtTime(.0001,start+duration);
+    node.gain.setValueAtTime(0,start+duration+.003);
+  }
+  function hoverSound(el,accel){
+    if(!soundEnabled||!audio||audio.state!=='running')return;
+    const timestamp=performance.now();if(timestamp-lastHoverSound<35)return;lastHoverSound=timestamp;
+    const depth=soundDepth(el),strength=clamp(accel/18000,0,1),duration=.022+depth*.002;
+    const rate=audio.sampleRate,count=Math.ceil(rate*duration),buffer=audio.createBuffer(1,count,rate),data=buffer.getChannelData(0);
+    // Quantization and sample-and-hold produce real bitcrushed static.
+    const hold=2+(depth%3),levels=7;let sample=0;
+    for(let i=0;i<count;i++){if(i%hold===0)sample=Math.round((Math.random()*2-1)*levels)/levels;data[i]=sample;}
+    const source=audio.createBufferSource(),filter=audio.createBiquadFilter(),gain=audio.createGain();
+    source.buffer=buffer;filter.type='bandpass';filter.frequency.value=Math.min(12000,rate*.45);filter.Q.value=1.6;
+    source.connect(filter);filter.connect(gain);gain.connect(master);
+    const now=audio.currentTime;soundEnvelope(gain,now,.009+.038*strength,duration);
+    source.start(now);source.stop(now+duration+.004);
+    source.onended=()=>{source.disconnect();filter.disconnect();gain.disconnect();};
+  }
+  function clickSound(el){
+    if(!audioReady())return;
+    const timestamp=performance.now();if(timestamp-lastClickSound<28)return;lastClickSound=timestamp;
+    const depth=soundDepth(el),duration=clamp(.115+depth*.009,.115,.175);
+    const osc=audio.createOscillator(),gain=audio.createGain(),filter=audio.createBiquadFilter();
+    const now=audio.currentTime,ceiling=Math.min(20000,audio.sampleRate*.45);
+    osc.type='sine';osc.frequency.setValueAtTime(3000,now);osc.frequency.exponentialRampToValueAtTime(ceiling,now+duration);
+    filter.type='highpass';filter.frequency.value=2200+depth*90;
+    osc.connect(filter);filter.connect(gain);gain.connect(master);
+    soundEnvelope(gain,now,.052,duration);osc.start(now);osc.stop(now+duration+.004);
+    osc.onended=()=>{osc.disconnect();filter.disconnect();gain.disconnect();};
+  }
+  soundToggle.hidden=!AudioCtor;
+  soundToggle.addEventListener('click',()=>{
+    soundEnabled=!soundEnabled;
+    soundToggle.setAttribute('aria-pressed',String(soundEnabled));
+    soundToggle.setAttribute('aria-label',soundEnabled?'Mute interaction audio':'Enable interaction audio');
+    $('.sound-indicator',soundToggle).textContent=soundEnabled?'+':'-';
+    if(soundEnabled){audioReady();if(master)master.gain.setTargetAtTime(.11,audio.currentTime,.015);}
+    else if(master)master.gain.setTargetAtTime(0,audio.currentTime,.015);
+  });
+  // Capture trusted activation first; hover audio is silent until this happens.
+  window.addEventListener('pointerdown',e=>{if(e.isTrusted&&targetOf(e)!==soundToggle)audioReady();},{capture:true,passive:true});
+  window.addEventListener('keydown',e=>{if(e.isTrusted&&(e.key==='Enter'||e.key===' '))audioReady();},{capture:true});
+  document.addEventListener('click',e=>{const target=targetOf(e);if(e.isTrusted&&target&&target!==soundToggle)clickSound(target);},{capture:true});
+  function updateCursor(e,pressed=false){
     if(e.pointerType!=='mouse'||!fineQuery.matches||motionQuery.matches||!s.enabled)return;
     s.pointer.x=e.clientX;s.pointer.y=e.clientY;s.pointer.active=true;
     cursor.style.transform='translate3d('+e.clientX+'px,'+e.clientY+'px,0) translate(-50%,-50%)';
-    cursor.classList.toggle('is-target',!!e.target.closest('a,button,summary'));
-    cursor.classList.add('visible');root.classList.add('custom-cursor');
+    const target=targetOf(e);
+    cursor.classList.toggle('is-target',!!target);
+    cursor.classList.toggle('is-pressed',pressed);
+    root.classList.add('custom-cursor');cursor.classList.add('visible');
+  }
+  window.addEventListener('pointermove',e=>{
+    if(e.pointerType!=='mouse')return;
+    const now=performance.now(),point={x:e.clientX,y:e.clientY,t:now,v:0};
+    if(lastPointer){
+      const dt=(now-lastPointer.t)/1000;
+      if(dt>0&&dt<.25){
+        point.v=Math.hypot(point.x-lastPointer.x,point.y-lastPointer.y)/dt;
+        mouseAcceleration=.65*mouseAcceleration+.35*Math.abs(point.v-lastPointer.v)/dt;
+      }else mouseAcceleration=0;
+    }
+    lastPointer=point;
+    const target=targetOf(e);
+    if(target!==hovered){hovered=target;if(target&&target!==soundToggle)hoverSound(target,mouseAcceleration);}
+    updateCursor(e,!!e.buttons);
   },{passive:true});
-  const leave=()=>{s.pointer.active=false;cursor.classList.remove('visible');root.classList.remove('custom-cursor');};
+  const leave=()=>{s.pointer.active=false;hovered=null;lastPointer=null;mouseAcceleration=0;cursor.classList.remove('visible','is-pressed');root.classList.remove('custom-cursor');};
   document.documentElement.addEventListener('pointerleave',leave);
   window.addEventListener('blur',leave);
-  window.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse')leave();},{passive:true});
+  window.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse')leave();else updateCursor(e,true);},{passive:true});
+  window.addEventListener('pointerup',e=>{if(e.pointerType==='mouse')updateCursor(e,false);},{passive:true});
+  window.addEventListener('pointercancel',leave,{passive:true});
   window.addEventListener('scroll',()=>{s.scroll=clamp(window.scrollY/Math.max(1,document.documentElement.scrollHeight-window.innerHeight),0,1);s.maskDirty=true;schedule();},{passive:true});
   window.addEventListener('resize',()=>{s.resize=true;s.maskDirty=true;schedule();},{passive:true});
   if('ResizeObserver' in window)new ResizeObserver(()=>{s.maskDirty=true;schedule();}).observe($('.shell'));
