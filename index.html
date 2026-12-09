@@ -366,7 +366,7 @@ html[data-motion="off"] #query-view.view-enter .query-panel,html[data-motion="of
       <a href="#spatial">DATA <span class="id-num">02</span></a>
       <a href="#research">R&amp;D <span class="id-num">03</span></a>
     </nav>
-    <div class="ident-bottom"><span>OPEN TECHNICAL INFRASTRUCTURE</span><span>PB // 01</span><svg class="ident-bottom-outline" viewBox="0 0 310 24" preserveAspectRatio="none" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><path d="M.5 .5H309.5V23.5H.5Z"/></svg></div>
+    <div class="ident-bottom"><span>OPEN TECHNICAL INFRASTRUCTURE</span><span>PB // 01</span><svg class="ident-bottom-outline" viewBox="0 0 310 24" preserveAspectRatio="none" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><path d="M.5 .5H309.5V8Q309.5 10.5 307.7 12.3L298.3 21.7Q296.5 23.5 294 23.5H.5Z"/></svg></div>
   </div>
   <div class="organizational-rail tree-rail" id="tree-field">
 
@@ -765,7 +765,7 @@ html[data-motion="off"] #query-view.view-enter .query-panel,html[data-motion="of
     return 'M21 0H'+w+'V'+(h-21)+'Q'+w+' '+(h-17.5)+' '+(w-2.5)+' '+(h-15)+'L'+(w-15)+' '+(h-2.5)+'Q'+(w-17.5)+' '+h+' '+(w-21)+' '+h+'H0V21Q0 17.5 2.5 15L15 2.5Q17.5 0 21 0Z';
   }
   function launcherChamfer(w,h){
-    return 'M.5 .5H'+(w-21)+'Q'+(w-17.7)+' .5 '+(w-15.3)+' 2.9L'+(w-2.9)+' 15.3Q'+(w-.5)+' 17.7 '+(w-.5)+' 21V'+(h-21)+'Q'+(w-.5)+' '+(h-17.7)+' '+(w-2.9)+' '+(h-15.3)+'L'+(w-15.3)+' '+(h-2.9)+'Q'+(w-17.7)+' '+(h-.5)+' '+(w-21)+' '+(h-.5)+'H21Q17.7 '+(h-.5)+' 15.3 '+(h-2.9)+'L2.9 '+(h-15.3)+'Q.5 '+(h-17.7)+' .5 '+(h-21)+'V.5Z';
+    return 'M21 .5H'+(w-21)+'Q'+(w-17.7)+' .5 '+(w-15.3)+' 2.9L'+(w-2.9)+' 15.3Q'+(w-.5)+' 17.7 '+(w-.5)+' 21V'+(h-21)+'Q'+(w-.5)+' '+(h-17.7)+' '+(w-2.9)+' '+(h-15.3)+'L'+(w-15.3)+' '+(h-2.9)+'Q'+(w-17.7)+' '+(h-.5)+' '+(w-21)+' '+(h-.5)+'H21Q17.7 '+(h-.5)+' 15.3 '+(h-2.9)+'L2.9 '+(h-15.3)+'Q.5 '+(h-17.7)+' .5 '+(h-21)+'V21Q.5 17.7 2.9 15.3L15.3 2.9Q17.7 .5 21 .5Z';
   }
   function sizeChamfer(box,outline,clip){
     // offset dimensions ignore the entry transform.
@@ -1085,13 +1085,13 @@ html[data-motion="off"] #query-view.view-enter .query-panel,html[data-motion="of
     source.start(now);source.stop(now+duration+.004);
     source.onended=()=>{source.disconnect();filter.disconnect();gain.disconnect();};
   }
-  function clickSound(el){
+  function clickSound(el,closing=false){
     if(!audioReady())return;
     const timestamp=performance.now();if(timestamp-lastClickSound<28)return;lastClickSound=timestamp;
-    const depth=soundDepth(el),duration=clamp(.115+depth*.009,.115,.175);
+    const depth=soundDepth(el),duration=clamp(.052+depth*.007,.052,.094);
     const osc=audio.createOscillator(),gain=audio.createGain(),filter=audio.createBiquadFilter();
     const now=audio.currentTime,ceiling=Math.min(20000,audio.sampleRate*.45);
-    osc.type='sine';osc.frequency.setValueAtTime(3000,now);osc.frequency.exponentialRampToValueAtTime(ceiling,now+duration);
+    osc.type='sine';const floor=Math.min(6000,ceiling);osc.frequency.setValueAtTime(closing?ceiling:floor,now);osc.frequency.exponentialRampToValueAtTime(closing?floor:ceiling,now+duration);
     filter.type='highpass';filter.frequency.value=2200+depth*90;
     osc.connect(filter);filter.connect(gain);gain.connect(master);
     soundEnvelope(gain,now,.052,duration);osc.start(now);osc.stop(now+duration+.004);
@@ -1109,7 +1109,15 @@ html[data-motion="off"] #query-view.view-enter .query-panel,html[data-motion="of
   // Capture trusted activation first; hover audio is silent until this happens.
   window.addEventListener('pointerdown',e=>{if(e.isTrusted&&targetOf(e)!==soundToggle)audioReady();},{capture:true,passive:true});
   window.addEventListener('keydown',e=>{if(e.isTrusted&&(e.key==='Enter'||e.key===' '))audioReady();},{capture:true});
-  document.addEventListener('click',e=>{const target=targetOf(e);if(e.isTrusted&&target&&target!==soundToggle)clickSound(target);},{capture:true});
+  // Capture the intended transition before the native disclosure click updates state.
+  document.addEventListener('click',e=>{
+    const target=targetOf(e);if(!e.isTrusted||!target||target===soundToggle)return;
+    const summary=target.closest('summary'),node=summary?.parentElement;
+    const closing=node?.tagName==='DETAILS'
+      ? (disclosureAnimations.get(node)?.open??node.open)
+      : target.dataset.action==='collapse'||target.id==='query-close'||target.classList.contains('query-result');
+    clickSound(target,closing);
+  },{capture:true});
   function updateCursor(e,pressed=false){
     if(e.pointerType!=='mouse'||!fineQuery.matches||motionQuery.matches||!s.enabled)return;
     s.pointer.x=e.clientX;s.pointer.y=e.clientY;s.pointer.active=true;
