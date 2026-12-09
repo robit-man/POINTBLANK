@@ -364,6 +364,11 @@ body{font-size:11px}
   #tree-field .tree-desc,#organization .objective{font-size:10px}
 }
 @media(max-width:360px){.wordmark h1{font-size:20px}#tree-field .root-row h2{font-size:9px}.tree-meta{font-size:8px}}
+
+/* Dropdown labels are muted warm off-white even when open or hovered. */
+#tree-field .tree-row .tree-name,#tree-field .root-row h2{color:#bcbbb1}
+#tree-field .tree-row:hover .tree-name,#tree-field .tree-row:focus-visible .tree-name,#tree-field .tree-node[open]>.tree-row .tree-name,#tree-field .root-row:hover h2,#tree-field .root-row:focus-visible h2{color:#c8c6bb}
+#tree-field .tree-meta,#tree-field .section-count{color:#969489}
 </style>
 </head>
 <body>
@@ -608,7 +613,8 @@ body{font-size:11px}
       const left=Math.max(0,Math.min(width,l.left-box.left));
       const right=Math.max(left,Math.min(width,l.right-box.left+1));
       const count=Math.max(1,Math.round((right-left)/(font*.61)));
-      const duration=clamp(count*6,75,310);
+      const heading=el.matches('.tree-name,.tree-meta,h2,.section-count');
+      const duration=heading?clamp(count*13,115,360):clamp(count*6,75,310);
       frames.push({at:total,clipPath:path(left,top,bottom),easing:'steps('+count+',end)'});
       total+=duration;
       frames.push({at:total,clipPath:path(right,top,bottom),easing:'linear'});
@@ -621,14 +627,16 @@ body{font-size:11px}
     typingAnimations.set(el,animation);
     animation.onfinish=()=>{if(typingAnimations.get(el)===animation){typingAnimations.delete(el);animation.cancel();}};
   }
+
   function typeExpanded(roots){
     if(!motionAllowed())return;
-    const rows=roots.flatMap(root=>$('.edge-item',root)).filter(el=>isExpandedContent(el)&&!el.hidden&&el.getClientRects().length);
-    const step=Math.min(62,Math.max(8,1800/Math.max(1,rows.length)));
+    const rows=roots.flatMap(root=>$$('.edge-item',root)).filter(el=>isExpandedContent(el)&&!el.hidden&&el.getClientRects().length);
+    const step=Math.min(105,Math.max(12,2400/Math.max(1,rows.length)));
     rows.forEach((row,i)=>{
-      const pieces=row.matches('summary')?$('h2,.section-count,.tree-name,.tree-meta',row):
-        row.matches('.tree-controls')?$('button',row):row.matches('.tree-links')?$('a',row):[row];
-      for(const piece of pieces)textReveal(piece,65+i*step);
+      const pieces=row.matches('summary')?$$('h2,.section-count,.tree-name,.tree-meta',row):
+        row.matches('.tree-controls')?$$('button',row):row.matches('.tree-links')?$$('a',row):[row];
+      const delay=100+i*step;
+      for(const piece of pieces)textReveal(piece,delay+(piece.matches('.tree-meta,.section-count')?35:0));
     });
   }
   document.addEventListener('focusin',event=>{
