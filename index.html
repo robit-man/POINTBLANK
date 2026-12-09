@@ -369,6 +369,14 @@ body{font-size:11px}
 #tree-field .tree-row .tree-name,#tree-field .root-row h2{color:#bcbbb1}
 #tree-field .tree-row:hover .tree-name,#tree-field .tree-row:focus-visible .tree-name,#tree-field .tree-node[open]>.tree-row .tree-name,#tree-field .root-row:hover h2,#tree-field .root-row:focus-visible h2{color:#c8c6bb}
 #tree-field .tree-meta,#tree-field .section-count{color:#969489}
+
+/* Eight indexed shortcuts follow the directory order, without widening the identity plate. */
+.ident-strip{grid-template-columns:repeat(2,minmax(0,1fr))}
+.ident-strip a{padding:5px 7px;gap:4px;white-space:nowrap;min-height:24px;align-items:center}
+.ident-strip a:nth-child(odd){border-left:0}
+.ident-strip a:nth-child(n+3){border-top:1px solid #696966}
+@media(max-width:767px){.ident-strip a{min-height:29px}}
+@media(max-width:360px){.ident-strip a{font-size:8px;padding-inline:6px}}
 </style>
 </head>
 <body>
@@ -393,10 +401,15 @@ body{font-size:11px}
       <div class="wordmark"><h1>POINTBLANK</h1><p>LLC / OPEN RESEARCH</p></div>
       <svg class="plate-outline" viewBox="0 0 310 75" preserveAspectRatio="none" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><path d="M21 .5H289Q292.3 .5 294.7 2.9L307.1 15.3Q309.5 17.7 309.5 21V74.5H.5V21Q.5 17.7 2.9 15.3L15.3 2.9Q17.7 .5 21 .5Z"/></svg>
     </div>
-    <nav class="ident-strip" aria-label="Research areas">
-      <a href="#systems">OS <span class="id-num">01</span></a>
-      <a href="#spatial">DATA <span class="id-num">02</span></a>
-      <a href="#research">R&amp;D <span class="id-num">03</span></a>
+    <nav class="ident-strip" aria-label="Project categories">
+      <a href="#systems">SYSTEMS <span class="id-num">01</span></a>
+      <a href="#intelligence">INTELLIGENCE <span class="id-num">02</span></a>
+      <a href="#agents">AGENTS <span class="id-num">03</span></a>
+      <a href="#spatial">SPATIAL <span class="id-num">04</span></a>
+      <a href="#embodied">EMBODIED <span class="id-num">05</span></a>
+      <a href="#workspaces">WORKSPACES <span class="id-num">06</span></a>
+      <a href="#signals">SIGNALS <span class="id-num">07</span></a>
+      <a href="#research">RESEARCH <span class="id-num">08</span></a>
     </nav>
     <div class="ident-bottom"><span>OPEN TECHNICAL INFRASTRUCTURE</span><span>PB // 01</span><svg class="ident-bottom-outline" viewBox="0 0 310 24" preserveAspectRatio="none" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><path d="M.5 .5H309.5V8Q309.5 10.5 307.7 12.3L298.3 21.7Q296.5 23.5 294 23.5H.5Z"/></svg></div>
   </div>
@@ -709,15 +722,65 @@ body{font-size:11px}
     if(open)typeExpanded(opened);
     dirty();
   });
-  function reveal(hash){
-    if(!hash)return;
-    const target=document.getElementById(hash.slice(1));if(!target)return;
-    if(target.tagName==='DETAILS'){settleDisclosure(target);target.open=true;}
-    for(let parent=target.parentElement;parent;parent=parent.parentElement)if(parent.tagName==='DETAILS'){settleDisclosure(parent);parent.open=true;}
+
+  // Identity shortcuts use the same disclosure engine, but scroll first so
+  // the type-in sequence is seen in the viewport instead of off-screen.
+  let navigationEpoch=0;
+  function scrollToSummary(summary,epoch){
+    const destination=()=>{
+      const scrolling=document.scrollingElement||document.documentElement;
+      const offset=clamp(innerHeight*.19,56,140);
+      return clamp(window.scrollY+summary.getBoundingClientRect().top-offset,0,Math.max(0,scrolling.scrollHeight-innerHeight));
+    };
+    const startY=window.scrollY,distance=Math.abs(destination()-startY);
+    if(!motionAllowed()||distance<2){window.scrollTo({top:destination(),behavior:'instant'});return Promise.resolve(epoch===navigationEpoch);}
+    const duration=clamp(280+Math.sqrt(distance)*12,320,850);
+    const started=performance.now();
+    return new Promise(resolve=>{
+      function frame(now){
+        if(epoch!==navigationEpoch){resolve(false);return;}
+        const t=clamp((now-started)/duration,0,1);
+        const eased=t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+        window.scrollTo({top:startY+(destination()-startY)*eased,behavior:'instant'});
+        if(t<1)requestAnimationFrame(frame);
+        else resolve(true);
+      }
+      requestAnimationFrame(frame);
+    });
+  }
+  async function reveal(hash){
+    if(!hash||hash.length<2)return;
+    let id;try{id=decodeURIComponent(hash.slice(1));}catch{return;}
+    const target=document.getElementById(id);if(!target||target.tagName!=='DETAILS')return;
+    const summary=target.querySelector(':scope > summary');if(!summary)return;
+    const epoch=++navigationEpoch,parents=[];
+    for(let parent=target.parentElement?.closest('details');parent;parent=parent.parentElement?.closest('details'))parents.unshift(parent);
+    // Open collapsed ancestry first; target position must be measurable.
+    for(const parent of parents){
+      const state=disclosureAnimations.get(parent);
+      if(!(state?.open??parent.open))animateDisclosure(parent,true);
+      const pending=disclosureAnimations.get(parent);
+      if(pending)try{await pending.animation.finished;}catch{}
+      if(epoch!==navigationEpoch)return;
+    }
+    if(!await scrollToSummary(summary,epoch)||epoch!==navigationEpoch)return;
+    summary.focus({preventScroll:true});
+    const state=disclosureAnimations.get(target);
+    if(!(state?.open??target.open))animateDisclosure(target,true);
     dirty();
   }
-  for(const a of $$('.ident-strip a'))a.addEventListener('click',()=>reveal(a.hash));
+  for(const a of $$('.ident-strip a'))a.addEventListener('click',event=>{
+    if(event.button!==0||event.metaKey||event.ctrlKey||event.altKey||event.shiftKey)return;
+    event.preventDefault();
+    // pushState avoids the browser's native fragment jump.
+    if(location.hash!==a.hash)history.pushState(null,'',a.hash);
+    reveal(a.hash);
+  });
   window.addEventListener('hashchange',()=>reveal(location.hash));
+  // Manual wheel/touch/keyboard navigation supersedes an automated scroll.
+  window.addEventListener('wheel',()=>{navigationEpoch++;},{passive:true});
+  window.addEventListener('touchstart',()=>{navigationEpoch++;},{passive:true});
+  window.addEventListener('keydown',e=>{if(['PageUp','PageDown','Home','End','ArrowUp','ArrowDown'].includes(e.key))navigationEpoch++;});
   document.addEventListener('focusin',dirty);
   document.addEventListener('focusout',dirty);
   if('IntersectionObserver' in window){
