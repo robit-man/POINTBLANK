@@ -382,6 +382,16 @@ body{font-size:11px}
 .identity::before,.identity::after{content:none!important;display:none!important}
 /* A programmatically focused arrival is not a keyboard-selected box. */
 #tree-field summary.nav-arrival:focus{outline:none}
+
+/* Quiet metadata strip: network left, clock at the far right, no control chrome. */
+.sysbar{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto;height:48px;align-items:start}
+.sysbar .network-id{grid-column:1;grid-row:1}
+.sysbar .sys-time{grid-column:2;grid-row:1;justify-self:end;text-align:right}
+@media(max-width:767px){
+  .sysbar{height:57px;grid-template-rows:auto auto;align-items:center;row-gap:4px}
+  .sysbar .network-id{grid-column:1/-1;grid-row:2}
+  .sysbar .sys-time{grid-column:2;grid-row:1;justify-self:end}
+}
 </style>
 </head>
 <body>
@@ -389,8 +399,6 @@ body{font-size:11px}
 <header class="sysbar" aria-label="Interface metadata">
   <span class="sys-id network-id" title="Approximate IP location via FreeIPAPI (sees your public IP); no GPS or persistent storage. Global Privacy Control disables lookup."><span id="net-ip">IP / --</span><span id="net-location">locating</span></span>
   <time class="sys-time" id="clock" aria-live="off"></time>
-  <div class="sys-tools"><button type="button" id="sound-toggle" class="sys-control sound-control" aria-label="Mute interaction audio" aria-pressed="true" title="Interaction audio" hidden>SND <span class="sound-indicator" aria-hidden="true">+</span></button>
-  <button type="button" id="env-toggle" class="sys-control" aria-label="Pause environmental animation" aria-pressed="true" hidden><span class="env-label">ENV</span><span class="indicator" aria-hidden="true">.</span></button></div>
 </header>
 <main class="shell" id="index-view">
 <svg id="tree-spine" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><path id="spine-path" fill="none" vector-effect="non-scaling-stroke"/></svg>
@@ -562,7 +570,6 @@ body{font-size:11px}
   const canvas = $('#terrain');
   const ctx = canvas.getContext('2d', { alpha: true });
   const clock = $('#clock');
-  const envToggle = $('#env-toggle');
   const cursor = $('#cursor-dot');
   const motionQuery = matchMedia('(prefers-reduced-motion: reduce)');
   const fineQuery = matchMedia('(pointer: fine) and (hover: hover)');
@@ -1247,20 +1254,14 @@ body{font-size:11px}
   function schedule(){if(ctx&&!s.frame&&!document.hidden)s.frame=requestAnimationFrame(tick);}
   function syncMotion(){
     root.dataset.motion=s.enabled?'on':'off';
-    envToggle.setAttribute('aria-pressed',String(s.enabled));
-    envToggle.setAttribute('aria-label',s.enabled?'Pause environmental animation':'Resume environmental animation');
-    $('.indicator',envToggle).textContent=s.enabled?'•':'-';
     if(!s.enabled){s.pointer.active=false;s.pointer.strength=0;stopTyping();for(const node of [...disclosureAnimations.keys()])settleDisclosure(node);}
     if(!s.enabled){root.classList.remove('custom-cursor');cursor.classList.remove('visible');}
     s.last=0;s.maskDirty=true;schedule();queueSpine();
   }
-  envToggle.hidden=!ctx;
-  envToggle.disabled=!ctx;
-  envToggle.addEventListener('click',()=>{s.enabled=!s.enabled;syncMotion();});
   motionQuery.addEventListener('change',e=>{s.enabled=!e.matches;syncMotion();});
   fineQuery.addEventListener('change',()=>{root.classList.remove('custom-cursor');cursor.classList.remove('visible');s.pointer.active=false;});
   // Quiet, locally synthesized interaction sounds; browser user activation is required.
-  const soundToggle=$('#sound-toggle'),AudioCtor=window.AudioContext||window.webkitAudioContext;
+  const AudioCtor=window.AudioContext||window.webkitAudioContext;
   let audio=null,master=null,soundEnabled=true,lastHoverSound=0,lastClickSound=0;
   let lastPointer=null,hovered=null,mouseAcceleration=0;
   const interactiveSelector='a,button,summary,input,textarea,select,[role="button"]';
@@ -1285,48 +1286,69 @@ body{font-size:11px}
     node.gain.exponentialRampToValueAtTime(.0001,start+duration);
     node.gain.setValueAtTime(0,start+duration+.003);
   }
+
+  // Sample-and-hold, coarse quantization, saturating feedback and bounded gain.
+  // Feedback is rendered into a finite AudioBuffer, not a live unstable loop.
+  function crushedSignal(rate,count,depth,closing,generate,gate=false){
+    const data=new Float32Array(count);
+    const delay=Math.max(1,Math.round(rate*(.006+depth*.0012+(closing?.0016:0))));
+    const ring=new Float32Array(delay);
+    const hold=2+(depth%3),levels=gate?5:4;
+    let held=0;
+    for(let i=0;i<count;i++){
+      const t=i/rate,raw=generate(t,i),j=i%delay;
+      if(i%hold===0)held=Math.round(Math.tanh(raw*2.6)*levels)/levels;
+      const mixed=Math.tanh((held+ring[j]*.63)*2.35);
+      ring[j]=mixed*.73;
+      let envelope=1;
+      if(gate){
+        const cycle=t%.020;
+        // Ten 20 ms cycles, ~11 ms on-time, click-free 0.8 ms edges.
+        const pulse=clamp(Math.min(cycle/.0008,(.011-cycle)/.0013),0,1);
+        envelope=pulse*(.85-.55*t/.2);
+      }
+      data[i]=Math.max(-1,Math.min(1,mixed*envelope));
+    }
+    return data;
+  }
   function hoverSound(el,accel){
     if(!soundEnabled||!audio||audio.state!=='running')return;
     const timestamp=performance.now();if(timestamp-lastHoverSound<35)return;lastHoverSound=timestamp;
     const depth=soundDepth(el),strength=clamp(accel/18000,0,1),duration=.022+depth*.002;
-    const rate=audio.sampleRate,count=Math.ceil(rate*duration),buffer=audio.createBuffer(1,count,rate),data=buffer.getChannelData(0);
-    // Quantization and sample-and-hold produce real bitcrushed static.
-    const hold=2+(depth%3),levels=7;let sample=0;
-    for(let i=0;i<count;i++){if(i%hold===0)sample=Math.round((Math.random()*2-1)*levels)/levels;data[i]=sample;}
+    const rate=audio.sampleRate,count=Math.ceil(rate*duration),buffer=audio.createBuffer(1,count,rate);
+    buffer.getChannelData(0).set(crushedSignal(rate,count,depth,false,()=>Math.random()*2-1));
     const source=audio.createBufferSource(),filter=audio.createBiquadFilter(),gain=audio.createGain();
     source.buffer=buffer;filter.type='bandpass';filter.frequency.value=Math.min(12000,rate*.45);filter.Q.value=1.6;
     source.connect(filter);filter.connect(gain);gain.connect(master);
     const now=audio.currentTime;soundEnvelope(gain,now,.009+.038*strength,duration);
-    source.start(now);source.stop(now+duration+.004);
-    source.onended=()=>{source.disconnect();filter.disconnect();gain.disconnect();};
+    source.start(now);source.onended=()=>{source.disconnect();filter.disconnect();gain.disconnect();};
   }
   function clickSound(el,closing=false){
     if(!audioReady())return;
     const timestamp=performance.now();if(timestamp-lastClickSound<28)return;lastClickSound=timestamp;
-    const depth=soundDepth(el),duration=clamp(.052+depth*.007,.052,.094);
-    const osc=audio.createOscillator(),gain=audio.createGain(),filter=audio.createBiquadFilter();
-    const now=audio.currentTime,ceiling=Math.min(20000,audio.sampleRate*.45);
-    osc.type='sine';const floor=Math.min(6000,ceiling);osc.frequency.setValueAtTime(closing?ceiling:floor,now);osc.frequency.exponentialRampToValueAtTime(closing?floor:ceiling,now+duration);
-    filter.type='highpass';filter.frequency.value=2200+depth*90;
-    osc.connect(filter);filter.connect(gain);gain.connect(master);
-    soundEnvelope(gain,now,.052,duration);osc.start(now);osc.stop(now+duration+.004);
-    osc.onended=()=>{osc.disconnect();filter.disconnect();gain.disconnect();};
+    const depth=soundDepth(el),sweep=clamp(.052+depth*.007,.052,.094);
+    const rate=audio.sampleRate,duration=.2,count=Math.round(rate*duration),ceiling=Math.min(20000,rate*.45),floor=Math.min(6000,ceiling);
+    let phase=0;
+    const signal=crushedSignal(rate,count,depth,closing,t=>{
+      const t01=clamp(t/sweep,0,1);
+      const f=closing?ceiling*Math.pow(floor/ceiling,t01):floor*Math.pow(ceiling/floor,t01);
+      phase+=2*Math.PI*f/rate;
+      return Math.sin(phase)+.17*Math.sin(phase*.47)+.07*(Math.random()*2-1);
+    },true);
+    const source=audio.createBufferSource(),gain=audio.createGain(),filter=audio.createBiquadFilter();
+    const buffer=audio.createBuffer(1,count,rate);buffer.getChannelData(0).set(signal);source.buffer=buffer;
+    filter.type='highpass';filter.frequency.value=950+depth*110;filter.Q.value=.6;
+    source.connect(filter);filter.connect(gain);gain.connect(master);
+    const now=audio.currentTime;gain.gain.setValueAtTime(.057,now);
+    source.start(now);
+    source.onended=()=>{source.disconnect();filter.disconnect();gain.disconnect();};
   }
-  soundToggle.hidden=!AudioCtor;
-  soundToggle.addEventListener('click',()=>{
-    soundEnabled=!soundEnabled;
-    soundToggle.setAttribute('aria-pressed',String(soundEnabled));
-    soundToggle.setAttribute('aria-label',soundEnabled?'Mute interaction audio':'Enable interaction audio');
-    $('.sound-indicator',soundToggle).textContent=soundEnabled?'+':'-';
-    if(soundEnabled){audioReady();if(master)master.gain.setTargetAtTime(.11,audio.currentTime,.015);}
-    else if(master)master.gain.setTargetAtTime(0,audio.currentTime,.015);
-  });
   // Capture trusted activation first; hover audio is silent until this happens.
-  window.addEventListener('pointerdown',e=>{if(e.isTrusted&&targetOf(e)!==soundToggle)audioReady();},{capture:true,passive:true});
+  window.addEventListener('pointerdown',e=>{if(e.isTrusted)audioReady();},{capture:true,passive:true});
   window.addEventListener('keydown',e=>{if(e.isTrusted&&(e.key==='Enter'||e.key===' '))audioReady();},{capture:true});
   // Capture the intended transition before the native disclosure click updates state.
   document.addEventListener('click',e=>{
-    const target=targetOf(e);if(!e.isTrusted||!target||target===soundToggle)return;
+    const target=targetOf(e);if(!e.isTrusted||!target)return;
     const summary=target.closest('summary'),node=summary?.parentElement;
     const closing=node?.tagName==='DETAILS'
       ? (disclosureAnimations.get(node)?.open??node.open)
@@ -1354,7 +1376,7 @@ body{font-size:11px}
     }
     lastPointer=point;
     const target=targetOf(e);
-    if(target!==hovered){hovered=target;if(target&&target!==soundToggle)hoverSound(target,mouseAcceleration);}
+    if(target!==hovered){hovered=target;if(target)hoverSound(target,mouseAcceleration);}
     updateCursor(e,!!e.buttons);
   },{passive:true});
   const leave=()=>{s.pointer.active=false;hovered=null;lastPointer=null;mouseAcceleration=0;cursor.classList.remove('visible','is-pressed');root.classList.remove('custom-cursor');};
