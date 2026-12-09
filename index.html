@@ -232,9 +232,9 @@ summary:hover>.disclosure-glyph,summary:focus-visible>.disclosure-glyph,details[
 .query-launch:hover,.query-launch:focus-visible{color:var(--plate);border-color:var(--plate)}
 .query-key{margin-left:auto;color:var(--dim);font-size:10px}
 .query-launch .caret{width:6px;height:11px;background:currentColor}
-#query-dialog{position:fixed;inset:auto;top:var(--query-center,50%);left:50%;transform:translate(-50%,-50%);margin:0;width:min(560px,calc(100% - 32px));max-height:min(520px,var(--query-height,75dvh));padding:15px 18px 18px;border:1px solid #777775;border-radius:15px 0 15px 0;background:#101010;color:var(--ink);font:inherit;overflow:hidden}
-#query-dialog[open]{display:flex;flex-direction:column}
-#query-dialog::backdrop{background:rgba(0,0,0,.76);backdrop-filter:blur(3px)}
+
+
+
 .query-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
 .query-head h2{font:400 11px/1.4 var(--mono);letter-spacing:.045em;margin:0}
 .query-head button,#query-form button{width:38px;height:38px;display:grid;place-items:center;color:var(--secondary)}
@@ -261,7 +261,7 @@ summary:hover>.disclosure-glyph,summary:focus-visible>.disclosure-glyph,details[
   .network-id{font-size:8px;gap:2px}
   .sysbar{height:48px;gap:6px;grid-template-columns:minmax(0,1fr) auto auto}
   .query-launch{min-height:44px}
-  #query-dialog{padding:10px 12px 12px}
+  
 }
 @media(max-width:360px){#tree-field{--tree-step:17px}.sys-time{font-size:8px;letter-spacing:0}.root-row .section-count{font-size:8px}.query-key{display:none}}
 @media(prefers-reduced-motion:reduce){#tree-spine{mask-image:none!important;-webkit-mask-image:none!important}}
@@ -272,9 +272,34 @@ summary:hover>.disclosure-glyph,summary:focus-visible>.disclosure-glyph,details[
 #tree-field .root-row .disclosure-glyph{left:17px}
 #tree-field .tree-row{margin-left:calc(-1 * var(--indent));padding-left:var(--indent)}
 #tree-field .tree-row>.disclosure-glyph{left:4px}
-#query-dialog button{cursor:pointer!important}
-#query-dialog input{cursor:text!important}
+
+
 @media(max-width:360px){#tree-field .root-row{gap:4px}#tree-field .root-row h2{letter-spacing:0;font-size:10px}#tree-field .root-row h2 .seq{margin-right:5px}}
+
+/* View replacement, not a dialog. The persistent header and terrain remain in place. */
+#query-view{position:relative;z-index:1;display:grid;place-items:center;min-height:calc(100vh - 48px);min-height:calc(var(--query-viewport,100dvh) - 48px);padding:22px 16px 26px;width:100%}
+#query-view[hidden],#index-view[hidden]{display:none!important}
+.query-panel{position:relative;display:flex;flex-direction:column;width:min(560px,100%);max-height:min(520px,max(160px,calc(var(--query-viewport,100dvh) - 98px)));padding:15px 18px 18px;background:#101010;color:var(--ink);clip-path:url(#query-chamfer-clip);overflow:hidden}
+.query-panel-outline,.query-launch .query-launch-outline{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;stroke:#777775;stroke-width:1;fill:none}
+.query-launch{position:relative;border:0;padding:5px 10px 5px 13px;min-height:44px}
+.query-launch:hover .query-launch-outline,.query-launch:focus-visible .query-launch-outline{stroke:var(--plate)}
+#query-view.view-enter .query-panel{animation:query-enter 330ms cubic-bezier(.2,.75,.22,1) both}
+#index-view.view-enter{animation:index-enter 280ms cubic-bezier(.2,.75,.22,1) both}
+@keyframes query-enter{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes index-enter{from{opacity:0}to{opacity:1}}
+#query-view button{cursor:pointer!important}
+#query-view input{cursor:text!important}
+#query-results{flex:1;min-height:0}
+#query-view .query-head{flex:none}
+#query-form{flex:none}
+details[data-disclosure-state]>.root-body,details[data-disclosure-state]>.tree-body,details[data-disclosure-state]>.leaf-body{overflow:hidden}
+details[data-disclosure-state="closing"]>summary .glyph-vertical{transform:scaleY(1);opacity:1}
+details[data-disclosure-state="closing"]>summary .root-angle{stroke:var(--dim);transform:translateY(-50%)}
+.edge-item.edge-eroding{mask-image:var(--edge-glyph-mask,none);-webkit-mask-image:var(--edge-glyph-mask,none);mask-size:100% 100%;-webkit-mask-size:100% 100%;mask-repeat:no-repeat;-webkit-mask-repeat:no-repeat}
+@media(max-width:767px){#query-view{padding:14px 16px 20px}.query-panel{padding:10px 12px 12px}}
+@media(prefers-reduced-motion:reduce){#query-view.view-enter .query-panel,#index-view.view-enter{animation:none!important}}
+html[data-motion="off"] #query-view.view-enter .query-panel,html[data-motion="off"] #index-view.view-enter{animation:none!important}
+
 </style>
 </head>
 <body>
@@ -284,7 +309,8 @@ summary:hover>.disclosure-glyph,summary:focus-visible>.disclosure-glyph,details[
   <time class="sys-time" id="clock" aria-live="off"></time>
   <button type="button" id="env-toggle" class="sys-control" aria-label="Pause environmental animation" aria-pressed="true" hidden><span class="env-label">ENV</span><span class="indicator" aria-hidden="true">.</span></button>
 </header>
-<main class="shell">
+<main class="shell" id="index-view">
+<svg id="tree-spine" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><path id="spine-path" fill="none" vector-effect="non-scaling-stroke"/></svg>
   <div class="identity" id="identity">
     <div class="plate">
       <svg class="chamfer-defs" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><defs><clipPath id="plate-chamfer-clip" clipPathUnits="objectBoundingBox"><path transform="scale(0.0032258064516 0.0133333333333)" d="M21 0H310V54Q310 57.5 307.5 60L295 72.5Q292.5 75 289 75H0V21Q0 17.5 2.5 15L15 2.5Q17.5 0 21 0Z"/></clipPath></defs></svg>
@@ -305,7 +331,7 @@ summary:hover>.disclosure-glyph,summary:focus-visible>.disclosure-glyph,details[
     <div class="ident-bottom"><span>OPEN TECHNICAL INFRASTRUCTURE</span><span>PB // 01</span><svg class="ident-bottom-outline" viewBox="0 0 310 24" preserveAspectRatio="none" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><path d="M.5 .5H309.5V8Q309.5 10.5 307.7 12.3L298.3 21.7Q296.5 23.5 294 23.5H.5Z"/></svg></div>
   </div>
   <div class="organizational-rail tree-rail" id="tree-field">
-<svg id="tree-spine" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><path id="spine-path" fill="none" vector-effect="non-scaling-stroke"/></svg>
+
 <details class="tree-root segment organization" id="organization" open><summary class="section-head root-row edge-item"><svg class="root-angle" viewBox="0 0 15 14" aria-hidden="true" focusable="false"><path d="M1.5 2.5L6 7L1.5 11.5M6.5 2.5L11 7L6.5 11.5"/></svg><svg class="disclosure-glyph" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M2.5 6H9.5"/><path class="glyph-vertical" d="M6 2.5V9.5"/></svg><h2><span class="seq">01 //</span>ORGANIZATION</h2><span class="section-count">[ LLC ]</span></summary><div class="root-body"><p class="lead edge-item">POINTBLANK LLC develops independent computational infrastructure, locally executable intelligence, and interfaces for interacting with the physical world.</p><p class="lead edge-item">Its work spans open technical systems, distributed communication, spatial computation, and experimental research.</p><p class="objective edge-item">Long-term objective: contribute to the technological foundations of a Type I civilization.</p><p class="tree-desc edge-item">Public repositories and independently deployable tools; individual licenses and maturity vary.</p></div></details>
 <details class="tree-root segment projects" id="projects" open><summary class="section-head root-row edge-item"><svg class="root-angle" viewBox="0 0 15 14" aria-hidden="true" focusable="false"><path d="M1.5 2.5L6 7L1.5 11.5M6.5 2.5L11 7L6.5 11.5"/></svg><svg class="disclosure-glyph" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M2.5 6H9.5"/><path class="glyph-vertical" d="M6 2.5V9.5"/></svg><h2><span class="seq">02 //</span>PROJECT INDEX</h2><span class="section-count">[ 61 GIT ]</span></summary><div class="root-body"><div class="tree-controls edge-item" hidden data-controls="projects"><button type="button" data-action="expand" data-target="projects">[ expand all ]</button><button type="button" data-action="collapse" data-target="projects">[ collapse all ]</button></div><div class="directory"><details class="tree-node tree-group" id="systems"><summary class="tree-row edge-item"><svg class="disclosure-glyph" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M2.5 6H9.5"/><path class="glyph-vertical" d="M6 2.5V9.5"/></svg><span class="tree-name">systems/</span><span class="tree-meta">[08]</span></summary><div class="tree-body tree-rail"><p class="tree-desc edge-item">Remote access, relay transport and independent infrastructure.</p><details class="tree-node tree-group"><summary class="tree-row edge-item"><svg class="disclosure-glyph" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M2.5 6H9.5"/><path class="glyph-vertical" d="M6 2.5V9.5"/></svg><span class="tree-name">connectivity/</span><span class="tree-meta">[05]</span></summary><div class="tree-body tree-rail"><p class="tree-desc edge-item">Access across network boundaries.</p><details class="tree-node tree-leaf"><summary class="tree-row edge-item"><svg class="disclosure-glyph" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M2.5 6H9.5"/><path class="glyph-vertical" d="M6 2.5V9.5"/></svg><span class="tree-name">tty</span><span class="tree-meta">[ git ]</span></summary><div class="leaf-body tree-rail"><p class="tree-desc edge-item">Browser-based remote system access and relay transport.</p><div class="tree-links edge-item"><a href="https://github.com/robit-man/tty" target="_blank" rel="noopener noreferrer">repository <span aria-hidden="true">↗</span></a><a href="https://tty.pointblankllc.com/" target="_blank" rel="noopener noreferrer">live interface <span aria-hidden="true">↗</span></a></div></div></details>
 <details class="tree-node tree-leaf"><summary class="tree-row edge-item"><svg class="disclosure-glyph" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M2.5 6H9.5"/><path class="glyph-vertical" d="M6 2.5V9.5"/></svg><span class="tree-name">quick-tunnel</span><span class="tree-meta">[ git ]</span></summary><div class="leaf-body tree-rail"><p class="tree-desc edge-item">Cross-platform host tunnel management.</p><div class="tree-links edge-item"><a href="https://github.com/robit-man/quick-tunnel" target="_blank" rel="noopener noreferrer">repository <span aria-hidden="true">↗</span></a></div></div></details>
@@ -424,16 +450,20 @@ summary:hover>.disclosure-glyph,summary:focus-visible>.disclosure-glyph,details[
 </div></div></details>
 </div>
 <footer class="resources edge-item" aria-label="Search the index">
-    <button type="button" class="query-launch" id="query-launch" aria-haspopup="dialog" aria-controls="query-dialog" hidden><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2.5L6.5 7L2 11.5M8.5 11.5H12"/></svg><span>query index /</span><span class="caret" aria-hidden="true"></span><span class="query-key">[ / ]</span></button>
+    <button type="button" class="query-launch" id="query-launch" aria-controls="query-view" aria-expanded="false" hidden><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2.5L6.5 7L2 11.5M8.5 11.5H12"/></svg><span>query index /</span><span class="caret" aria-hidden="true"></span><span class="query-key">[ / ]</span><svg class="query-launch-outline" aria-hidden="true" focusable="false"><path fill="none" vector-effect="non-scaling-stroke"/></svg></button>
     <noscript>Enable JavaScript for index search.</noscript>
   </footer>
 </main>
-<dialog id="query-dialog" aria-labelledby="query-heading">
+<main id="query-view" aria-labelledby="query-heading" hidden>
+  <section class="query-panel" id="query-panel">
+  <svg class="chamfer-defs" aria-hidden="true" focusable="false"><defs><clipPath id="query-chamfer-clip" clipPathUnits="objectBoundingBox"><path id="query-clip-path"/></clipPath></defs></svg>
   <div class="query-head"><h2 id="query-heading">SYS / QUERY INDEX</h2><button type="button" id="query-close" aria-label="Close search"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3 3L11 11M11 3L3 11"/></svg></button></div>
-  <form id="query-form" role="search"><label class="sr-only" for="query-input">Search all projects and resources</label><input id="query-input" type="search" placeholder="Search projects, resources, hardware..." autocomplete="off" spellcheck="false" enterkeyhint="search" autofocus><button type="submit" aria-label="Open first result"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 7H11M7 3L11 7L7 11"/></svg></button></form>
+  <form id="query-form" role="search"><label class="sr-only" for="query-input">Search all projects and resources</label><input id="query-input" type="search" placeholder="Search projects, resources, hardware..." autocomplete="off" spellcheck="false" enterkeyhint="search"><button type="submit" aria-label="Open first result"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 7H11M7 3L11 7L7 11"/></svg></button></form>
   <p id="query-status" role="status" aria-live="polite"></p>
   <ol id="query-results" aria-label="Search results"></ol>
-</dialog>
+  <svg class="query-panel-outline" aria-hidden="true" focusable="false"><path fill="none" vector-effect="non-scaling-stroke"/></svg>
+  </section>
+</main>
 <div class="cursor-dot" id="cursor-dot" aria-hidden="true"></div>
 <script>
 (() => {
@@ -469,21 +499,76 @@ summary:hover>.disclosure-glyph,summary:focus-visible>.disclosure-glyph,details[
   const edgeItems=$$('.edge-item'), edgeRails=[$('#tree-spine')];
   let eroding=new Set(), railEroding=new Set(), fragments=[];
   const dirty=()=>{s.maskDirty=true;schedule();queueSpine();};
-  for(const d of $$('details'))d.addEventListener('toggle',dirty);
+  const disclosureAnimations=new Map();
+  const bodyOf=node=>node.querySelector(':scope > .root-body,:scope > .tree-body,:scope > .leaf-body');
+  function motionAllowed(){return s.enabled&&!motionQuery.matches;}
+  function dimensions(body){
+    const css=getComputedStyle(body);
+    return {height:body.getBoundingClientRect().height+'px',paddingTop:css.paddingTop,paddingBottom:css.paddingBottom,marginTop:css.marginTop,marginBottom:css.marginBottom};
+  }
+  const zeroSize={height:'0px',paddingTop:'0px',paddingBottom:'0px',marginTop:'0px',marginBottom:'0px'};
+  function settleDisclosure(node){
+    const state=disclosureAnimations.get(node);
+    if(!state)return;
+    disclosureAnimations.delete(node);state.animation.cancel();
+    node.open=state.open;
+    if(!state.open&&state.branch)for(const child of $$('details',node))child.open=false;
+    delete node.dataset.disclosureState;
+  }
+  function animateDisclosure(node,open,branch=false){
+    const body=bodyOf(node);if(!body){node.open=open;return;}
+    const old=disclosureAnimations.get(node);
+    const from=node.open?dimensions(body):zeroSize;
+    if(old){disclosureAnimations.delete(node);old.animation.cancel();}
+    if(branch)for(const child of $$('details',node))settleDisclosure(child);
+    if(!motionAllowed()||!body.animate){
+      node.open=open;if(branch)for(const child of $$('details',node))child.open=open;
+      delete node.dataset.disclosureState;dirty();return;
+    }
+    node.open=true;
+    if(open&&branch)for(const child of $$('details',node))child.open=true;
+    const to=open?dimensions(body):zeroSize;
+    if(from.height===to.height&&from.paddingTop===to.paddingTop&&from.paddingBottom===to.paddingBottom){
+      node.open=open;if(!open&&branch)for(const child of $$('details',node))child.open=false;
+      delete node.dataset.disclosureState;dirty();return;
+    }
+    node.dataset.disclosureState=open?'opening':'closing';
+    const distance=Math.abs(parseFloat(to.height)-parseFloat(from.height));
+    const duration=clamp(230+Math.sqrt(distance)*5,230,520);
+    const animation=body.animate([from,to],{duration,easing:'cubic-bezier(.22,.75,.22,1)',fill:'both'});
+    const state={animation,open,branch};disclosureAnimations.set(node,state);
+    animation.onfinish=()=>{
+      if(disclosureAnimations.get(node)!==state)return;
+      disclosureAnimations.delete(node);node.open=open;
+      if(!open&&branch)for(const child of $$('details',node))child.open=false;
+      delete node.dataset.disclosureState;animation.cancel();dirty();
+    };
+    dirty();
+  }
+  for(const d of $$('details')){
+    d.addEventListener('toggle',dirty);
+    const summary=d.querySelector(':scope > summary');
+    summary?.addEventListener('click',event=>{
+      if(event.defaultPrevented)return;
+      event.preventDefault();
+      const state=disclosureAnimations.get(d);
+      animateDisclosure(d,!(state?state.open:d.open));
+    });
+  }
   for(const controls of $$('[data-controls]'))controls.hidden=false;
   for(const button of $$('[data-action]'))button.addEventListener('click',()=>{
-    const section=document.getElementById(button.dataset.target);
-    if(!section)return;
+    const section=document.getElementById(button.dataset.target);if(!section)return;
     const open=button.dataset.action==='expand';
-    if(open)section.open=true;
-    for(const detail of $$('details',section))detail.open=open;
+    const dir=section.querySelector(':scope > .root-body > .directory');
+    if(!dir)return;
+    for(const detail of dir.children)if(detail.matches('details'))animateDisclosure(detail,open,true);
     dirty();
   });
   function reveal(hash){
     if(!hash)return;
     const target=document.getElementById(hash.slice(1));if(!target)return;
-    if(target.tagName==='DETAILS')target.open=true;
-    for(let parent=target.parentElement;parent;parent=parent.parentElement)if(parent.tagName==='DETAILS')parent.open=true;
+    if(target.tagName==='DETAILS'){settleDisclosure(target);target.open=true;}
+    for(let parent=target.parentElement;parent;parent=parent.parentElement)if(parent.tagName==='DETAILS'){settleDisclosure(parent);parent.open=true;}
     dirty();
   }
   for(const a of $$('.ident-strip a'))a.addEventListener('click',()=>reveal(a.hash));
@@ -514,46 +599,56 @@ summary:hover>.disclosure-glyph,summary:focus-visible>.disclosure-glyph,details[
   }
   function drawSpine(now){
     spineFrame=0;
-    const outer=field.getBoundingClientRect();
-    if(!outer.width||!outer.height)return;
+    const outer=field.getBoundingClientRect(),shell=$('#index-view').getBoundingClientRect();
+    if(!outer.width||!outer.height||!shell.height)return;
+    const base=outer.left-shell.left+.5,fieldTop=outer.top-shell.top,fieldBottom=outer.bottom-shell.top;
     const step=parseFloat(getComputedStyle(field).getPropertyValue('--tree-step'))||24;
     const animate=s.enabled&&!motionQuery.matches;
     const points=[],openNow=new Set();
     const add=(x,y)=>{const prev=points[points.length-1];y=Math.max(prev?.[1]??0,y);if(!prev||prev[0]!==x||prev[1]!==y)points.push([x,y]);};
-    add(.5,0);
-    function descend(parent,x){
+    const identity=$('#identity').getBoundingClientRect(),footer=$('#query-launch').getBoundingClientRect();
+    const ix=identity.left-shell.left+.5,iy=identity.bottom-shell.top-.5;
+    const topShift=Math.abs(ix-base),topStart=iy+Math.max(0,(fieldTop-iy-topShift)/2);
+    add(ix,iy);add(ix,topStart);add(base,topStart+topShift);add(base,fieldTop);
+    function descend(parent,x,lower,upper){
       for(const node of parent.children){
         if(!node.matches('details.tree-node')||!node.open)continue;
         const body=node.querySelector(':scope > .tree-body, :scope > .leaf-body');
         if(!body)continue;
         const rect=body.getBoundingClientRect();if(!rect.height)continue;
+        const y0=Math.max(lower,rect.top-shell.top),y1=Math.min(upper,rect.bottom-shell.top);if(y1<=y0||rect.top-shell.top>=upper)continue;
         openNow.add(node);
         if(spineInitialized&&!priorOpen.has(node)&&animate&&!entering.has(node))entering.set(node,now);
         const t=entering.has(node)&&animate?clamp((now-entering.get(node))/190,0,1):1;
         if(t===1)entering.delete(node);
         const dx=step*(1-Math.pow(1-t,3));
-        const y0=rect.top-outer.top,y1=rect.bottom-outer.top;
         // Keep exactly 45 degrees as the offset animates; quadratic fillets round both ends.
         const bend=Math.min(dx,Math.max(0,(y1-y0)/2));
         add(x,y0);add(x+bend,y0+bend);
-        descend(body,x+bend);
+        descend(body,x+bend,y0+bend,y1-bend);
         add(x+bend,Math.max(y0+bend,y1-bend));add(x,y1);
       }
     }
     for(const rootNode of field.querySelectorAll(':scope > details.tree-root[open]')){
       const dir=rootNode.querySelector(':scope > .root-body > .directory');
-      if(dir)descend(dir,.5);
+      const body=bodyOf(rootNode),r=body?.getBoundingClientRect();
+      if(dir&&r)descend(dir,base,Math.max(fieldTop,r.top-shell.top),Math.min(fieldBottom,r.bottom-shell.top));
     }
-    add(.5,outer.height);
+    add(base,fieldBottom);
+    if(footer.width&&footer.height){
+      const fx=footer.left-shell.left+.5,fy=footer.top-shell.top+Math.max(21,Math.min(footer.height-1,footer.height*.5));
+      const shift=Math.abs(fx-base),bendStart=fieldBottom+Math.max(0,(fy-fieldBottom-shift)/2);
+      add(base,bendStart);add(fx,bendStart+shift);add(fx,fy);
+    }
     for(const node of entering.keys())if(!openNow.has(node))entering.delete(node);
     priorOpen=openNow;spineInitialized=true;
-    spine.setAttribute('viewBox','0 0 '+outer.width+' '+outer.height);
+    spine.setAttribute('viewBox','0 0 '+shell.width+' '+shell.height);
     spinePath.setAttribute('d',roundedPath(points));
     field.classList.add('spine-ready');
     if(Math.abs(spineHeight-outer.height)>.5){spineHeight=outer.height;s.maskDirty=true;schedule();}
-    if(entering.size)queueSpine();
+    if(entering.size||disclosureAnimations.size)queueSpine();
   }
-  if('ResizeObserver' in window)new ResizeObserver(queueSpine).observe(field);
+  if('ResizeObserver' in window){const observer=new ResizeObserver(queueSpine);observer.observe(field);observer.observe($('#index-view'));}
   window.addEventListener('resize',queueSpine,{passive:true});
   queueSpine();
 
@@ -581,7 +676,7 @@ summary:hover>.disclosure-glyph,summary:focus-visible>.disclosure-glyph,details[
   })();
 
   // In-document search includes closed folders, their leaf metadata, and every link.
-  const launch=$('#query-launch'),dialog=$('#query-dialog'),query=$('#query-input'),results=$('#query-results'),status=$('#query-status');
+  const launch=$('#query-launch'),indexView=$('#index-view'),queryView=$('#query-view'),queryPanel=$('#query-panel'),query=$('#query-input'),results=$('#query-results'),status=$('#query-status');
   const normalize=v=>v.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
   const records=$$('details.tree-root,details.tree-node',field).map(node=>{
     const summary=node.querySelector(':scope > summary');
@@ -611,37 +706,68 @@ summary:hover>.disclosure-glyph,summary:focus-visible>.disclosure-glyph,details[
     }
     results.scrollTop=0;
   }
+  // Same 21px rounded 45-degree corner construction as the identity plate.
+  // Measure the actual box; the bevel stays the same size on every viewport.
+  function chamfer(w,h,outline=false){
+    if(outline)return 'M21 .5H'+(w-.5)+'V'+(h-21)+'Q'+(w-.5)+' '+(h-17.7)+' '+(w-2.9)+' '+(h-15.3)+'L'+(w-15.3)+' '+(h-2.9)+'Q'+(w-17.7)+' '+(h-.5)+' '+(w-21)+' '+(h-.5)+'H.5V21Q.5 17.7 2.9 15.3L15.3 2.9Q17.7 .5 21 .5Z';
+    return 'M21 0H'+w+'V'+(h-21)+'Q'+w+' '+(h-17.5)+' '+(w-2.5)+' '+(h-15)+'L'+(w-15)+' '+(h-2.5)+'Q'+(w-17.5)+' '+h+' '+(w-21)+' '+h+'H0V21Q0 17.5 2.5 15L15 2.5Q17.5 0 21 0Z';
+  }
+  function sizeChamfer(box,outline,clip){
+    // offset dimensions ignore the entry transform.
+    const w=box.offsetWidth,h=box.offsetHeight;if(w<42||h<42)return;
+    outline.setAttribute('viewBox','0 0 '+w+' '+h);
+    outline.querySelector('path').setAttribute('d',chamfer(w,h,true));
+    if(clip){clip.setAttribute('transform','scale('+1/w+' '+1/h+')');clip.setAttribute('d',chamfer(w,h));}
+  }
+  function refreshChamfers(){
+    sizeChamfer(launch,$('.query-launch-outline',launch));
+    sizeChamfer(queryPanel,$('.query-panel-outline',queryPanel),$('#query-clip-path'));
+  }
+  if('ResizeObserver' in window){const observer=new ResizeObserver(refreshChamfers);observer.observe(launch);observer.observe(queryPanel);}
+  window.addEventListener('resize',refreshChamfers,{passive:true});
   function adjustQuery(){
     const vv=window.visualViewport;
-    if(vv){dialog.style.setProperty('--query-center',(vv.offsetTop+vv.height/2)+'px');dialog.style.setProperty('--query-height',Math.max(120,vv.height-30)+'px');}
+    queryView.style.setProperty('--query-viewport',(vv?vv.height:window.innerHeight)+'px');
+    refreshChamfers();s.maskDirty=true;schedule();
+  }
+  let indexScroll=0;
+  function playEntry(view){
+    view.classList.remove('view-enter');
+    if(!motionAllowed())return;
+    // Restart the entrance animation even on rapid repeated navigation.
+    void view.offsetWidth;view.classList.add('view-enter');
   }
   function openQuery(){
-    if(dialog.open)return;
-    adjustQuery();search();
-    if(typeof dialog.showModal==='function')dialog.showModal();else dialog.setAttribute('open','');
-    query.focus({preventScroll:true});
+    if(!queryView.hidden)return;
+    indexScroll=window.scrollY;
+    for(const node of [...disclosureAnimations.keys()])settleDisclosure(node);
+    search();indexView.hidden=true;queryView.hidden=false;launch.setAttribute('aria-expanded','true');
+    window.scrollTo({top:0,behavior:'instant'});
+    adjustQuery();playEntry(queryView);
+    query.focus({preventScroll:true});dirty();
   }
-  function closeQuery(){
-    if(!dialog.open)return;
-    if(typeof dialog.close==='function')dialog.close();else dialog.removeAttribute('open');
+  function closeQuery(restore=true){
+    if(queryView.hidden)return;
+    queryView.hidden=true;indexView.hidden=false;launch.setAttribute('aria-expanded','false');
+    refreshChamfers();playEntry(indexView);dirty();
+    if(restore){window.scrollTo({top:indexScroll,behavior:'instant'});launch.focus({preventScroll:true});}
   }
   function openResult(record){
-    closeQuery();
-    record.node.open=true;
-    for(let p=record.node.parentElement?.closest('details');p;p=p.parentElement?.closest('details'))p.open=true;
-    dirty();
-    requestAnimationFrame(()=>{record.summary.focus({preventScroll:true});record.summary.scrollIntoView({block:'center',behavior:s.enabled&&!motionQuery.matches?'smooth':'instant'});});
+    settleDisclosure(record.node);record.node.open=true;
+    for(let p=record.node.parentElement?.closest('details');p;p=p.parentElement?.closest('details')){settleDisclosure(p);p.open=true;}
+    closeQuery(false);
+    requestAnimationFrame(()=>{record.summary.focus({preventScroll:true});record.summary.scrollIntoView({block:'center',behavior:motionAllowed()?'smooth':'instant'});});
   }
   launch.hidden=false;launch.addEventListener('click',openQuery);
-  $('#query-close').addEventListener('click',closeQuery);
+  $('#query-close').addEventListener('click',()=>closeQuery());
   query.addEventListener('input',search);
   $('#query-form').addEventListener('submit',e=>{e.preventDefault();if(currentResults.length)openResult(currentResults[0]);});
-  dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeQuery();}});
   document.addEventListener('keydown',e=>{
-    if(e.key==='Escape'&&dialog.open){e.preventDefault();closeQuery();return;}
-    if(e.key==='/'&&!dialog.open&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.target.matches('input,textarea,[contenteditable]')){e.preventDefault();openQuery();}
+    if(e.key==='Escape'&&!queryView.hidden){e.preventDefault();closeQuery();return;}
+    if(e.key==='/'&&queryView.hidden&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.target.matches('input,textarea,[contenteditable]')){e.preventDefault();openQuery();}
   });
   if(window.visualViewport){visualViewport.addEventListener('resize',adjustQuery);visualViewport.addEventListener('scroll',adjustQuery);}
+  refreshChamfers();
 
   // Viewport-relative optical erosion: all semantic text stays in the DOM.
   // Geometry is read on scroll/resize/disclosure, never on each terrain frame.
@@ -649,7 +775,7 @@ summary:hover>.disclosure-glyph,summary:focus-visible>.disclosure-glyph,details[
     for(let d=el.closest('details');d;d=d.parentElement?.closest('details')){
       if(!d.open&&!d.querySelector(':scope > summary')?.contains(el))return false;
     }
-    return !el.hidden;
+    return !el.hidden&&!el.closest('[hidden]');
   }
   function updateEdge(){
     fragments=[];
@@ -663,8 +789,10 @@ summary:hover>.disclosure-glyph,summary:focus-visible>.disclosure-glyph,details[
     for(const el of edgeItems){
       if(!exposed(el))continue;
       const r=el.getBoundingClientRect();
+      const clip=el.closest('.root-body,.tree-body,.leaf-body');
+      if(clip&&clip.parentElement?.dataset.disclosureState){const c=clip.getBoundingClientRect();if(r.top>=c.bottom||r.bottom<=c.top)continue;}
       if(!r.width||!r.height||r.bottom<0||r.top>s.h)continue;
-      visible.push(r);
+      visible.push({left:r.left,right:r.right,top:r.top,bottom:r.bottom,erosion:active&&!(focus&&el.contains(focus))?smooth(clamp((r.top+r.height/2-start)/(end-start),0,1)):0});
       if(active&&r.bottom>start&&!(focus&&el.contains(focus)))rects.push([el,r]);
     }
     const railRects=[];
@@ -673,39 +801,45 @@ summary:hover>.disclosure-glyph,summary:focus-visible>.disclosure-glyph,details[
       const r=el.getBoundingClientRect();
       if(r.height&&r.bottom>start&&r.top<s.h)railRects.push([el,r]);
     }
-    // Real glyph positions, sampled only in the transition band, bounded in cost.
+    // Capture actual character positions and remove exactly the characters transferred.
+    // The SVG alpha mask leaves all DOM semantics, text selection and layout intact.
+    const glyphMasks=new Map();
     if(active){
       const range=document.createRange();
       for(const [el,r] of rects){
-        next.add(el);
-        if(fragments.length>=320)continue;
+        if(fragments.length>=1200)break;
+        const holes=[];
         const walker=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);
-        let txt, j=0;
-        while((txt=walker.nextNode())&&fragments.length<320){
-          const str=txt.nodeValue;
-          for(let i=0;i<str.length&&fragments.length<320;i++,j++){
+        let txt;
+        while((txt=walker.nextNode())&&fragments.length<1200){
+          const str=txt.nodeValue,style=getComputedStyle(txt.parentElement);
+          if(txt.parentElement.closest('[aria-hidden="true"]'))continue;
+          for(let i=0;i<str.length&&fragments.length<1200;i++){
             if(/\s/.test(str[i]))continue;
             range.setStart(txt,i);range.setEnd(txt,i+1);
-            const q=range.getBoundingClientRect(), y=q.top+q.height*.5;
-            if(!q.width||y<start||y>end+12)continue;
-            const loss=smooth(clamp((y-start)/(end-start),0,1));
-            const seed=hash(j+str.charCodeAt(i)*17,Math.round(r.left));
-            if(seed>loss*.98||loss<.06)continue;
-            const dx=(hash(j+41,str.charCodeAt(i))-.5)*40*loss;
-            const dy=5+hash(j+71,str.charCodeAt(i))*32*loss;
-            fragments.push({x:q.left+q.width*.5+dx,y:y+dy,gi:Math.floor(seed*glyphs.length),a:Math.min(.76,loss*.9)*(1-smooth(clamp((y-start-band*.75)/(band*.25),0,1)))});
+            const q=range.getBoundingClientRect(),x=q.left+q.width/2,y=q.top+q.height/2;
+            if(!q.width||y<start||y>end+12||q.right<0||q.left>s.w)continue;
+            // Coherent front across glyph cells; no arbitrary jitter or random scatter.
+            const raw=clamp((y-start)/(end-start),0,1);
+            const front=(noise(x/46,(y+window.scrollY)/49)-.5)*.22* Math.sin(Math.PI*raw);
+            const progress=smooth(clamp(raw+front,0,1));
+            if(progress<.004)continue;
+            const loss=smooth(clamp(progress*1.8,0,1));
+            holes.push('<rect x="'+(q.left-r.left-.15).toFixed(2)+'" y="'+(q.top-r.top-.2).toFixed(2)+'" width="'+(q.width+.3).toFixed(2)+'" height="'+(q.height+.4).toFixed(2)+'" fill="black" fill-opacity="'+loss.toFixed(3)+'"/>');
+            fragments.push({char:str[i],x,y,progress,loss,font:style.font||[style.fontStyle,style.fontWeight,style.fontSize,style.fontFamily].join(" "),color:style.color,size:parseFloat(style.fontSize)||12});
           }
+        }
+        if(holes.length){
+          next.add(el);
+          const w=Math.max(1,r.width),h=Math.max(1,r.height);
+          const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+w+' '+h+'" preserveAspectRatio="none"><mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="'+w+'" height="'+h+'"><rect width="'+w+'" height="'+h+'" fill="white"/>'+holes.join('')+'</mask><rect width="'+w+'" height="'+h+'" fill="white" mask="url(#m)"/></svg>';
+          glyphMasks.set(el,'url("data:image/svg+xml,'+encodeURIComponent(svg)+'")');
         }
       }
     }
-    // Write styles after all layout measurements. Reverses exactly on upward scroll.
-    for(const el of eroding)if(!next.has(el)){el.classList.remove('edge-eroding');el.style.removeProperty('--edge-full');el.style.removeProperty('--edge-zero');}
-    for(const [el,r] of rects){
-      el.style.setProperty('--edge-full',(start-r.top)+'px');
-      el.style.setProperty('--edge-zero',(end-r.top)+'px');
-      // Negative stops are valid; ensure stops remain ordered, including partially visible rows.
-      el.classList.add('edge-eroding');
-    }
+    // The mask and transferred glyphs are driven by the same loss value.
+    for(const el of eroding)if(!next.has(el)){el.classList.remove('edge-eroding');el.style.removeProperty('--edge-glyph-mask');}
+    for(const [el,mask] of glyphMasks){el.style.setProperty('--edge-glyph-mask',mask);el.classList.add('edge-eroding');}
     for(const [el,r] of railRects){
       nextRails.add(el);el.style.setProperty('--rail-full',(start-r.top)+'px');el.style.setProperty('--rail-zero',(end-r.top)+'px');
     }
@@ -741,7 +875,7 @@ summary:hover>.disclosure-glyph,summary:focus-visible>.disclosure-glyph,details[
   }
   function updateMask(){
     // Cache foreground rectangles; no per-frame layout reads.
-    masks=updateEdge().concat($$('.identity,.sysbar').map(el=>el.getBoundingClientRect()).filter(r=>r.bottom>=0&&r.top<=s.h));
+    masks=updateEdge().concat($$('.identity,.sysbar,.query-panel').map(el=>el.getBoundingClientRect()).filter(r=>r.width&&r.height&&r.bottom>=0&&r.top<=s.h));
     s.mask=new Float32Array(s.rows*s.cols);s.mask.fill(1);
     for(const r of masks){
       const pad=18;
@@ -750,7 +884,7 @@ summary:hover>.disclosure-glyph,summary:focus-visible>.disclosure-glyph,details[
       for(let y=r0;y<r1;y++)for(let x=c0;x<c1;x++){
         const px=(x+.5)*s.cw,py=(y+.5)*s.ch;
         const dx=Math.max(r.left-px,0,px-r.right),dy=Math.max(r.top-py,0,py-r.bottom);
-        const dist=Math.hypot(dx,dy),factor=.045+.955*smooth(clamp(dist/pad,0,1));
+        const dist=Math.hypot(dx,dy),factor=mix(.045,1,r.erosion||0)+(1-mix(.045,1,r.erosion||0))*smooth(clamp(dist/pad,0,1));
         const i=y*s.cols+x;s.mask[i]=Math.min(s.mask[i],factor);
       }
     }
@@ -767,6 +901,7 @@ summary:hover>.disclosure-glyph,summary:focus-visible>.disclosure-glyph,details[
     const mobile=s.w<768, heightScale=mobile?.63:1;
     const terrainHeight=Math.min(s.h*.69,520)*heightScale;
     const scrollPhase=s.scroll*.6;
+    const terrainCells=fragments.length?new Array(s.cols*s.rows):null;
     // Fixed broad landforms, modulated by coherent multi-octave noise.
     for(let c=0;c<s.cols;c++){
       const x=(c+.5)*s.cw,u=x/s.w,t=s.phase+scrollPhase;
@@ -778,26 +913,53 @@ summary:hover>.disclosure-glyph,summary:focus-visible>.disclosure-glyph,details[
       const first=Math.max(0,Math.floor((top-68*heightScale)/s.ch));
       for(let r=first;r<s.rows;r++){
         const y=(r+.5)*s.ch,relative=(y-top)/Math.max(elevation,1),mask=s.mask[r*s.cols+c];
-        if(mask<.058)continue;
+        if(!terrainCells&&mask<.058)continue;
         const f=noise(c*.27,r*.29+t*.35),n=hash(c,r);
         const above=relative<0;
         const chance=above?Math.max(0,1+(y-top)/(68*heightScale))*.045:clamp(.045+relative*1.14+(f-.5)*.46,0,1);
-        if(n>chance)continue;
+        if(!terrainCells&&n>chance)continue;
         const distance=Math.hypot(x-p.x,y-p.y),disturbance=p.strength*Math.exp(-Math.pow(distance/(mobile?72:112),2));
-        if(disturbance>.08&&hash(c+37,r+44)<disturbance*.72)continue;
         let density=above?0:clamp(relative*.88+(f-.5)*.66,0,.999);
         const gi=clamp(Math.floor(density*(glyphs.length-1)+n*1.5),0,glyphs.length-1);
         const level=clamp(Math.floor((above?.12:.15+Math.max(relative,0)*.76)*alphaSteps.length),0,alphaSteps.length-1);
-        const alpha=alphaSteps[level]*mask*(mobile?.60:.80)*(1-disturbance*.63);
-        if(alpha<.025)continue;
+        const baseAlpha=alphaSteps[level]*(mobile?.60:.80)*(1-disturbance*.63);
+        const live=n<=chance&&!(disturbance>.08&&hash(c+37,r+44)<disturbance*.72);
+        const alpha=baseAlpha*mask;
+        if(terrainCells)terrainCells[r*s.cols+c]={gi,alpha:baseAlpha,live};
+        if(!live||alpha<.025)continue;
         ctx.globalAlpha=alpha;
         ctx.drawImage(atlas.canvas,gi*atlas.w,0,atlas.w,atlas.h,c*s.cw,r*s.ch,s.cw,s.ch);
       }
     }
+    // Read from the identical terrain grid and atlas used above, then merge into
+    // the live field. A source glyph is never replaced with a random symbol.
+    ctx.textAlign='center';ctx.textBaseline='middle';
     for(const f of fragments){
-      if(f.y<0||f.y>s.h||f.a<.02)continue;
-      ctx.globalAlpha=f.a;
-      ctx.drawImage(atlas.canvas,f.gi*atlas.w,0,atlas.w,atlas.h,f.x-s.cw*.5,f.y-s.ch*.5,s.cw,s.ch);
+      if(f.progress>=.995||f.y>s.h+8)continue;
+      const col=clamp(Math.round(f.x/s.cw-.5),0,s.cols-1);
+      const first=clamp(Math.floor(f.y/s.ch)+2,0,s.rows-1);
+      let target=null,tx=col,ty=first,best=Infinity;
+      for(let row=first;row<s.rows&&row<=first+8;row++)for(let c=Math.max(0,col-2);c<=Math.min(s.cols-1,col+2);c++){
+        const cell=terrainCells[row*s.cols+c];if(!cell?.live)continue;
+        const cost=(row-first)*1.1+Math.abs(c-col)*1.9;
+        if(cost<best){best=cost;target=cell;tx=c;ty=row;}
+      }
+      if(!target){target=terrainCells[(s.rows-1)*s.cols+col];ty=s.rows-1;tx=col;}
+      if(!target)continue;
+      const t=smooth(clamp(f.progress/.90,0,1));
+      const gx=(tx+.5)*s.cw,gy=(ty+.5)*s.ch;
+      const x=mix(f.x,gx,t),y=mix(f.y,gy,t);
+      const morph=smooth(clamp((f.progress-.23)/.55,0,1));
+      const remaining=1-smooth(clamp((f.progress-.78)/.22,0,1));
+      const original=f.loss*(1-morph)*remaining;
+      if(original>.01){
+        ctx.font=f.font||f.size+'px "Chamfer Mono"';ctx.fillStyle=f.color;ctx.globalAlpha=original;ctx.fillText(f.char,x,y);
+      }
+      const strength=f.loss*morph*remaining*target.alpha;
+      if(strength>.01){
+        ctx.globalAlpha=strength;
+        ctx.drawImage(atlas.canvas,target.gi*atlas.w,0,atlas.w,atlas.h,x-s.cw/2,y-s.ch/2,s.cw,s.ch);
+      }
     }
     ctx.globalAlpha=1;
   }
@@ -818,7 +980,7 @@ summary:hover>.disclosure-glyph,summary:focus-visible>.disclosure-glyph,details[
     envToggle.setAttribute('aria-pressed',String(s.enabled));
     envToggle.setAttribute('aria-label',s.enabled?'Pause environmental animation':'Resume environmental animation');
     $('.indicator',envToggle).textContent=s.enabled?'•':'-';
-    if(!s.enabled){s.pointer.active=false;s.pointer.strength=0;}
+    if(!s.enabled){s.pointer.active=false;s.pointer.strength=0;for(const node of [...disclosureAnimations.keys()])settleDisclosure(node);}
     if(!s.enabled){root.classList.remove('custom-cursor');cursor.classList.remove('visible');}
     s.last=0;s.maskDirty=true;schedule();queueSpine();
   }
