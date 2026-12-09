@@ -39,16 +39,16 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:1px solid var
 .sys-control .indicator::before{left:0;border-right:0}
 .sys-control .indicator::after{right:0;border-left:0}
 .shell{position:relative;z-index:1;margin-left:var(--rail);width:min(680px,calc(100% - var(--rail) - 38px));padding:clamp(70px,10.2vh,132px) 0 max(160px,22vh)}
-.identity{width:310px;max-width:100%;margin-left:var(--indent);position:relative;margin-bottom:35px}
+.identity{--identity-border:#9a9a96;width:310px;max-width:100%;margin-left:var(--indent);position:relative;margin-bottom:35px}
 .identity::before,.identity::after{content:"";position:absolute;top:70px;width:21px;border-top:1px dashed #60605e;transition:border-color .15s}
 .identity::before{right:calc(100% + 7px)}
 .identity::after{left:calc(100% + 7px)}
 .identity:hover::before,.identity:hover::after,.identity:focus-within::before,.identity:focus-within::after{border-color:var(--plate)}
 .plate{position:relative;display:grid;grid-template-columns:75px 1fr;border:0;padding:1px 1px 0;overflow:hidden;min-height:75px;clip-path:url(#plate-chamfer-clip)}
 /* Paired 45-degree chamfers, with quadratic fillets at both ends of each bevel. */
-.plate-outline,.ident-bottom-outline{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;color:#9a9a96}
+.plate-outline,.ident-bottom-outline{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;color:var(--identity-border)}
 .plate-outline path,.ident-bottom-outline path{fill:none;stroke:currentColor;stroke-width:1;vector-effect:non-scaling-stroke;transition:stroke .15s}
-.identity:hover .plate-outline,.identity:focus-within .plate-outline{color:var(--plate)}
+.identity:hover,.identity:focus-within{--identity-border:var(--plate)}
 .chamfer-defs{position:absolute;width:0;height:0;overflow:hidden;pointer-events:none}
 .mark-cell{display:flex;align-items:center;justify-content:center;background:var(--plate);color:#080808;min-width:0;transition:background .16s}
 .mark-cell svg{display:block;width:44px;height:57px}
@@ -56,13 +56,13 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:1px solid var
 .wordmark{padding:9px 10px 7px;display:flex;flex-direction:column;justify-content:center;min-width:0}
 .wordmark h1{font:400 clamp(20px,2.1vw,29px)/1.05 var(--mono);letter-spacing:-.055em;margin:0;color:var(--plate);white-space:nowrap}
 .wordmark p{font-size:10px;letter-spacing:.035em;line-height:1.5;margin:6px 0 0;color:var(--secondary)}
-.ident-strip{display:grid;grid-template-columns:repeat(3,1fr);margin-top:0;border:1px solid #696966;border-bottom:0}
+.ident-strip{display:grid;grid-template-columns:repeat(3,1fr);margin-top:0;border:1px solid var(--identity-border);border-bottom:0;transition:border-color .15s}
 .ident-strip a{display:flex;justify-content:space-between;gap:5px;padding:5px 7px;line-height:1.3;font-size:10px;min-width:0}
-.ident-strip a+a{border-left:1px solid #696966}
+.ident-strip a+a{border-left:1px solid var(--identity-border)}
 .ident-strip .id-num{color:var(--dim)}
 .ident-strip a:hover,.ident-strip a:focus-visible{background:var(--plate);color:#080808;text-decoration:none}
 .ident-strip a:hover .id-num,.ident-strip a:focus-visible .id-num{color:#444}
-.ident-bottom{position:relative;border:0;padding:6px 17px 6px 8px;font-size:9px;color:var(--dim);display:flex;align-items:center;justify-content:space-between;gap:7px;line-height:1.35}.ident-bottom-outline{color:#696966}.identity:hover .ident-bottom-outline,.identity:focus-within .ident-bottom-outline{color:#92928e}
+.ident-bottom{position:relative;border:0;padding:6px 17px 6px 8px;font-size:9px;color:var(--dim);display:flex;align-items:center;justify-content:space-between;gap:7px;line-height:1.35}.ident-bottom-outline{color:var(--identity-border)}
 .ident-bottom span:last-child{color:var(--secondary)}
 .organizational-rail{position:relative;padding:0 0 0 var(--indent);border-left:1px solid var(--rule)}
 .segment{position:relative;margin:0 0 32px;min-width:0;scroll-margin-top:18px}
@@ -374,7 +374,7 @@ body{font-size:11px}
 .ident-strip{grid-template-columns:repeat(2,minmax(0,1fr))}
 .ident-strip a{padding:5px 7px;gap:4px;white-space:nowrap;min-height:24px;align-items:center}
 .ident-strip a:nth-child(odd){border-left:0}
-.ident-strip a:nth-child(n+3){border-top:1px solid #696966}
+.ident-strip a:nth-child(n+3){border-top:1px solid var(--identity-border)}
 @media(max-width:767px){.ident-strip a{min-height:29px}}
 @media(max-width:360px){.ident-strip a{font-size:8px;padding-inline:6px}}
 
