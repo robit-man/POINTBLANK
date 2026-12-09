@@ -383,14 +383,15 @@ body{font-size:11px}
 /* A programmatically focused arrival is not a keyboard-selected box. */
 #tree-field summary.nav-arrival:focus{outline:none}
 
-/* Quiet metadata strip: network left, clock at the far right, no control chrome. */
-.sysbar{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto;height:48px;align-items:start}
-.sysbar .network-id{grid-column:1;grid-row:1}
-.sysbar .sys-time{grid-column:2;grid-row:1;justify-self:end;text-align:right}
+/* Single-row metadata: network at left, clock at right on every viewport. */
+.sysbar{display:grid;grid-template-columns:minmax(0,1fr) max-content;grid-template-rows:auto;height:48px;align-items:start;column-gap:clamp(12px,3vw,36px);row-gap:0}
+.sysbar .network-id{grid-column:1;grid-row:1;justify-self:start;width:100%;min-width:0}
+.sysbar .sys-time{grid-column:2;grid-row:1;justify-self:end;text-align:right;white-space:nowrap}
 @media(max-width:767px){
-  .sysbar{height:57px;grid-template-rows:auto auto;align-items:center;row-gap:4px}
-  .sysbar .network-id{grid-column:1/-1;grid-row:2}
-  .sysbar .sys-time{grid-column:2;grid-row:1;justify-self:end}
+  .sysbar{height:44px;grid-template-columns:minmax(0,1fr) max-content;grid-template-rows:auto;align-items:start;column-gap:12px;padding-top:12px;padding-bottom:0}
+  .sysbar .network-id{grid-column:1;grid-row:1}
+  .sysbar .sys-time{grid-column:2;grid-row:1}
+  #query-view{min-height:calc(var(--query-viewport,100dvh) - 44px)}
 }
 </style>
 </head>
