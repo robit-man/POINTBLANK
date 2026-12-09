@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>POINTBLANK LLC</title>
 <meta name="description" content="Independent computational infrastructure, locally executable intelligence, and experimental research.">
 <meta name="theme-color" content="#080808">
@@ -393,6 +393,19 @@ body{font-size:11px}
   .sysbar .sys-time{grid-column:2;grid-row:1}
   #query-view{min-height:calc(var(--query-viewport,100dvh) - 44px)}
 }
+
+/* The page follows the visible viewport, not the larger mobile layout viewport. */
+body{min-height:100vh;min-height:100dvh}
+html,body{touch-action:pan-y;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+.sysbar{--metadata-size:9px}
+.sysbar .network-id,.sysbar .sys-time{font-size:var(--metadata-size)}
+#query-input{font-size:16px}
+@media(max-width:767px){
+  .sysbar{--metadata-size:8px}
+  #index-view.shell{padding-top:clamp(24px,8dvh,58px)}
+  #index-view.shell:not(:has(details[open])){padding-bottom:max(12px,env(safe-area-inset-bottom))}
+  html:has(#index-view:not([hidden]):not(:has(details[open]))),body:has(#index-view:not([hidden]):not(:has(details[open]))){overscroll-behavior-y:none}
+}
 </style>
 </head>
 <body>
@@ -568,6 +581,13 @@ body{font-size:11px}
   const $ = (s, root = document) => root.querySelector(s);
   const $$ = (s, root = document) => [...root.querySelectorAll(s)];
   const root = document.documentElement;
+  // Mobile gesture fallback (Safari may ignore the viewport zoom limit).
+  // Leave ordinary single-finger scrolling, taps, and input interaction intact.
+  const cancelMultiTouch=e=>{if(e.touches&&e.touches.length>1&&e.cancelable)e.preventDefault();};
+  document.addEventListener('touchstart',cancelMultiTouch,{passive:false});
+  document.addEventListener('touchmove',cancelMultiTouch,{passive:false});
+  for(const type of ['gesturestart','gesturechange'])document.addEventListener(type,e=>{if(e.cancelable)e.preventDefault();},{passive:false});
+
   const canvas = $('#terrain');
   const ctx = canvas.getContext('2d', { alpha: true });
   const clock = $('#clock');
